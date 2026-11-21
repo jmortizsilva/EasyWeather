@@ -6,6 +6,8 @@
 // llega con la ciudad de ayer— y son muy distintas: falta el permiso "Siempre", la build no lleva
 // el modulo, o el seguimiento simplemente no arranco. Decirlo evita la investigacion entera.
 
+import { Plataforma, textosDePlataforma } from './textosPlataforma';
+
 export interface EstadoSeguimiento {
   /** Si esta build lleva compilado el modulo nativo de seguimiento. */
   hayModulo: boolean;
@@ -23,12 +25,15 @@ export interface EstadoSeguimiento {
  * Se calla cuando no hay ningun aviso activo: ahi la ubicacion no se usa para nada, y una linea
  * hablando de ella solo seria una fila mas que recorrer con VoiceOver.
  */
-export function textoSeguimiento(estado: EstadoSeguimiento): string | undefined {
+export function textoSeguimiento(
+  estado: EstadoSeguimiento,
+  plataforma: Plataforma = 'ios',
+): string | undefined {
   if (!estado.algunAvisoActivo) {
     return undefined;
   }
   if (!estado.permisoSiempre) {
-    return 'Sin el permiso de ubicación «Siempre», los avisos usarán la última ubicación conocida. Puedes concederlo en Ajustes de iOS, en EasyWeather.';
+    return textosDePlataforma(plataforma).sinPermisoFondo;
   }
   // Estos dos se decian igual, y costo una tarde: con el mismo texto no habia forma de saber si a
   // un telefono le faltaba la version nueva o si el seguimiento no habia llegado a arrancar. Son

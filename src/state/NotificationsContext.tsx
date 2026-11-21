@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { anunciar } from '../accesibilidad/anuncios';
 import {
   AvisosOficialesAlert,
@@ -44,6 +44,7 @@ import {
   leerUbicacionActual,
   pedirPermisoUbicacionSiempre,
 } from '../utils/ubicacionFondo';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import { ubicacionParaEnviar, UbicacionConNombre } from '../utils/ubicacionAvisos';
 import { vibrarConfirmacion, vibrarError } from '../utils/haptica';
 import { CURRENT_LOCATION_ID, usePlaces } from './PlacesContext';
@@ -328,8 +329,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (!(await canAskForNotificationPermission())) {
           Alert.alert(
             'Notificaciones bloqueadas',
-            'iOS tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes de iOS, ' +
-              'en EasyWeather, Notificaciones.',
+            textosDePlataforma(Platform.OS).notificacionesBloqueadas,
           );
           return false;
         }
@@ -343,10 +343,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       }
       // Ubicación en segundo plano: si se rechaza, no se bloquea (degrada a última conocida).
       if (!(await pedirPermisoUbicacionSiempre())) {
-        notify(
-          'Sin permiso de ubicación siempre, los avisos usarán tu última ubicación conocida.',
-          'error',
-        );
+        notify(textosDePlataforma(Platform.OS).avisoSinPermisoFondo, 'error');
       }
       return true;
     },

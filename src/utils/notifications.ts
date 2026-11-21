@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { textosDePlataforma } from './textosPlataforma';
 import { getForecast } from '../services/openMeteo';
 import { DayForecast, NotificationSettings, Place, SummaryAlert } from '../types';
 import { buildDayDetails } from './dayDetails';
@@ -44,7 +45,7 @@ export function explainNotificationsBeforeAsking(): Promise<boolean> {
         '(también en segundo plano).\n\n' +
         'Los avisos los prepara un servidor con tu ubicación y tus preferencias; puedes ver qué ' +
         'datos guarda en la política de privacidad.\n\n' +
-        'A continuación iOS te preguntará por esos permisos.',
+        textosDePlataforma(Platform.OS).quienPregunta,
       [
         { text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continuar', onPress: () => resolve(true) },
