@@ -1,6 +1,7 @@
 // Config dinámica sobre app.json. Permite que las builds de PRUEBAS tengan un
-// identificador y nombre distintos, para que convivan en el iPhone con la de
-// producción/TestFlight (en iOS, mismo identificador = misma app, se sustituyen).
+// identificador y nombre distintos, para que convivan en el teléfono con la de
+// producción (mismo identificador = misma app, se sustituyen; en Android, además,
+// no se puede instalar encima de una firmada con otra clave).
 // La variante se activa con APP_VARIANT, que eas.json define en los perfiles
 // "development" y "preview".
 //
@@ -21,6 +22,10 @@ export default ({ config }) => {
     // Para que el widget abra SU app: con el mismo esquema en las dos, el widget de pruebas podría
     // abrir la publicada. Expo ya lo ponía solo; se declara para no depender de eso.
     scheme: bundleIdentifier,
+    android: {
+      ...config.android,
+      package: ES_PRUEBAS ? 'com.jmortizsilva.tiempo.dev' : config.android.package,
+    },
     ios: {
       ...config.ios,
       bundleIdentifier,
