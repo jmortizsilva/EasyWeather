@@ -56,3 +56,7 @@ yarn-error.*
 # dentro del proyecto, para que la ruta de la app compilada sea predecible).
 /.build-simulador
 /.build-dispositivo
+
+# Lo que genera Gradle al compilar la parte de Android de los módulos propios. Se coló en dos
+# commits de la rama android (2026-11-21): 1.398 ficheros de caché.
+modules/*/android/build/
