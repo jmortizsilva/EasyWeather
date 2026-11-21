@@ -4,7 +4,7 @@ import { textosDePlataforma } from '../textosPlataforma';
 describe('los textos de cada sistema', () => {
   it('en Android no se nombra iOS ni la hoja de compartir', () => {
     const textos = Object.values(textosDePlataforma('android')).join(' ');
-    expect(textos).not.toMatch(/iOS|hoja|«Siempre»/);
+    expect(textos).not.toMatch(/iOS|hoja|«Siempre»|tres dedos/);
     expect(textosDePlataforma('android').sinPermisoFondo).toContain('«Permitir todo el tiempo»');
   });
 

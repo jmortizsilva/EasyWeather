@@ -3,6 +3,8 @@
 //
 // Lógica pura: la plataforma se pasa, no se lee aquí, para poder probar las dos.
 
+import { CONTROL_PAGINAS_HINT } from './paginasLugar';
+
 export type Plataforma = 'ios' | 'android';
 
 export interface TextosPlataforma {
@@ -16,6 +18,8 @@ export interface TextosPlataforma {
   notificacionesBloqueadas: string;
   /** Aviso al activar un aviso sin conceder la ubicación en segundo plano. */
   avisoSinPermisoFondo: string;
+  /** Pista del control que pasa de un lugar a otro en Hoy. */
+  pistaControlLugares: string;
 }
 
 const IOS: TextosPlataforma = {
@@ -27,6 +31,7 @@ const IOS: TextosPlataforma = {
     'iOS tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes de iOS, en EasyWeather, Notificaciones.',
   avisoSinPermisoFondo:
     'Sin permiso de ubicación siempre, los avisos usarán tu última ubicación conocida.',
+  pistaControlLugares: CONTROL_PAGINAS_HINT,
 };
 
 // La ruta de Ajustes es la de un Pixel; en otras marcas cambia algo, pero «Aplicaciones» y
@@ -40,6 +45,8 @@ const ANDROID: TextosPlataforma = {
     'Android tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes, Aplicaciones, EasyWeather, Notificaciones.',
   avisoSinPermisoFondo:
     'Sin permiso de ubicación todo el tiempo, los avisos usarán tu última ubicación conocida.',
+  // Sin los tres dedos: es un gesto de VoiceOver que TalkBack no tiene.
+  pistaControlLugares: 'Desliza arriba o abajo para cambiar de lugar',
 };
 
 export function textosDePlataforma(plataforma: string): TextosPlataforma {
