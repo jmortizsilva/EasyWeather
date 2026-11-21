@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import { CONTROL_PAGINAS_HINT, valoresControl } from '../utils/paginasLugar';
 import { ControlPaginasContent } from './ControlPaginasContent';
-import type { ControlPaginasProps } from './ControlPaginas.ios';
+import type { ControlPaginasProps } from './ControlPaginas.native';
 
 /**
  * Variante para lo que no es iOS (y para el preview web). Solo puede declarar el rol de ajustable
  * desde JavaScript; el gesto de tres dedos y la braille síncrona son cosa de la vista nativa, así
- * que aquí no están. En iOS se usa ControlPaginas.ios.tsx.
+ * que aquí no están. En iOS y Android se usa ControlPaginas.native.tsx.
  */
 export default function ControlPaginas({
   lugares,

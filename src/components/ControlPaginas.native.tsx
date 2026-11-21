@@ -1,6 +1,8 @@
 import AdjustableButton from '../../modules/adjustable-button';
 import { Place } from '../types';
-import { CONTROL_PAGINAS_HINT, valoresControl } from '../utils/paginasLugar';
+import { Platform } from 'react-native';
+import { valoresControl } from '../utils/paginasLugar';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import { TempGuardada } from '../utils/tempActual';
 import { ControlPaginasContent } from './ControlPaginasContent';
 
@@ -15,10 +17,10 @@ export interface ControlPaginasProps {
 }
 
 /**
- * Variante de iOS. La vista nativa aporta tres cosas que RN no da desde JavaScript: el rasgo de
- * ajustable SIN el de botón (aquí no hay nada que activar), el refresco síncrono de la línea
- * braille dentro del gesto, y el gesto de tres dedos (accessibilityScroll). Ver
- * modules/adjustable-button.
+ * Variante de iOS y Android. En iOS, la vista nativa aporta tres cosas que RN no da desde
+ * JavaScript: el rasgo de ajustable SIN el de botón (aquí no hay nada que activar), el refresco
+ * síncrono de la línea braille dentro del gesto, y el gesto de tres dedos (accessibilityScroll). En
+ * Android, que TalkBack lea solo el lugar nuevo al cambiar. Ver modules/adjustable-button.
  */
 export default function ControlPaginas({
   lugares,
@@ -44,7 +46,7 @@ export default function ControlPaginas({
       value={value}
       valueOnIncrement={valueOnIncrement}
       valueOnDecrement={valueOnDecrement}
-      hint={CONTROL_PAGINAS_HINT}
+      hint={textosDePlataforma(Platform.OS).pistaControlLugares}
       esBoton={false}
       // Al cambiar de página hay que avisar a VoiceOver de que el contenido de alrededor es otro:
       // sin esto seguía recorriendo los elementos de la página anterior. Vale el propio índice,
