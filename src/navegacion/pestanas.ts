@@ -23,14 +23,21 @@ export interface Pestana {
   /** Lo que se ve debajo del icono y lo que lee VoiceOver. */
   titulo: string;
   sfSymbol: string;
+  /** El equivalente en los iconos de Material: los símbolos de Apple no existen en Android. */
+  iconoAndroid: 'wb-sunny' | 'format-list-bulleted' | 'notifications';
 }
 
 // Buscar no esta aqui a proposito: no es una pestaña, sino una hoja modal que abre "Mis lugares".
 // Una pestaña menos que recorrer con el lector de pantalla.
 export const PESTANAS: readonly Pestana[] = [
-  { clave: 'hoy', titulo: 'Hoy', sfSymbol: 'sun.max.fill' },
-  { clave: 'lugares', titulo: 'Mis lugares', sfSymbol: 'list.bullet' },
-  { clave: 'avisos', titulo: 'Avisos', sfSymbol: 'bell.fill' },
+  { clave: 'hoy', titulo: 'Hoy', sfSymbol: 'sun.max.fill', iconoAndroid: 'wb-sunny' },
+  {
+    clave: 'lugares',
+    titulo: 'Mis lugares',
+    sfSymbol: 'list.bullet',
+    iconoAndroid: 'format-list-bulleted',
+  },
+  { clave: 'avisos', titulo: 'Avisos', sfSymbol: 'bell.fill', iconoAndroid: 'notifications' },
 ];
 
 /**

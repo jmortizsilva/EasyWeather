@@ -1,7 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { NativeSyntheticEvent, useWindowDimensions } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useEffect, useState } from 'react';
+import {
+  ImageSourcePropType,
+  NativeSyntheticEvent,
+  Platform,
+  useWindowDimensions,
+} from 'react-native';
 import { Tabs, TabSelectedEvent } from 'react-native-screens';
 import AvisosIndexScreen from './src/screens/avisos/AvisosIndexScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -31,8 +38,35 @@ const PANTALLAS: Record<ClavePestana, () => React.JSX.Element> = {
 // y 27 es el cristal liquido y se adapta solo a claro y oscuro. El tema de la app sale de
 // useColorScheme y app.json declara userInterfaceStyle "automatic", asi que app y barra leen el
 // mismo interruptor del iPhone y no pueden desparejarse.
+/**
+ * Los iconos de las pestañas en Android, como imagen: la barra de react-native-screens no sabe
+ * dibujar una fuente de iconos, y los símbolos de Apple no existen allí. Sin esto, las pestañas
+ * salían sin dibujo (visto en el Pixel el 2026-11-21). El color da igual: la barra los tiñe.
+ */
+function useIconosAndroid(): Partial<Record<ClavePestana, ImageSourcePropType>> {
+  const [iconos, setIconos] = useState<Partial<Record<ClavePestana, ImageSourcePropType>>>({});
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let vigente = true;
+    void Promise.all(
+      PESTANAS.map(
+        async (p) =>
+          [p.clave, await MaterialIcons.getImageSource(p.iconoAndroid, 24, 'black')] as const,
+      ),
+    ).then((pares) => {
+      if (!vigente) return;
+      setIconos(Object.fromEntries(pares.filter(([, imagen]) => imagen != null)));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+  return iconos;
+}
+
 function Navegacion() {
   const { colores, tema } = useTema();
+  const iconosAndroid = useIconosAndroid();
   const { peticion, alSeleccionarNativo, irA } = usePestanas();
 
   // Puente de desarrollo (src/desarrollo/): capturas, rastro de accesibilidad y servicios desde la
@@ -62,7 +96,12 @@ function Navegacion() {
               screenKey={pestana.clave}
               title={pestana.titulo}
               style={{ backgroundColor: colores.fondo }}
-              ios={{ icon: { type: 'sfSymbol', name: pestana.sfSymbol } }}>
+              ios={{ icon: { type: 'sfSymbol', name: pestana.sfSymbol } }}
+              android={
+                iconosAndroid[pestana.clave]
+                  ? { icon: { type: 'imageSource', imageSource: iconosAndroid[pestana.clave]! } }
+                  : undefined
+              }>
               <Pantalla />
             </Tabs.Screen>
           );
