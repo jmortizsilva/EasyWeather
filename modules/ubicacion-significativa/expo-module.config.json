@@ -1,7 +1,10 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
   "apple": {
     "modules": ["UbicacionSignificativaModule"],
     "appDelegateSubscribers": ["UbicacionSignificativaAppDelegate"]
+  },
+  "android": {
+    "modules": ["expo.modules.ubicacionsignificativa.UbicacionSignificativaModule"]
   }
 }

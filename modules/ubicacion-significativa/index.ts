@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
-// Seguimiento de ubicacion por cambios significativos de iOS. El codigo nativo esta en ios/;
-// aqui solo esta la puerta, tipada.
+// Seguimiento de ubicacion en segundo plano: en iOS, por cambios significativos (ios/); en Android,
+// ubicaciones de poco consumo cada 1,5 km (android/). Aqui solo esta la puerta, tipada.
 //
 // `requireOptionalNativeModule` y no `requireNativeModule`: en la web y en cualquier build que no
 // lleve el modulo compilado, esto devuelve null en vez de reventar al importar. Toda la app pasa

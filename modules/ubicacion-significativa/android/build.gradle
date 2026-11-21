@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.ubicacionsignificativa'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.ubicacionsignificativa"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // La misma que trae expo-location, para no meter dos versiones de los servicios de Google.
+  implementation 'com.google.android.gms:play-services-location:21.0.1'
+}
