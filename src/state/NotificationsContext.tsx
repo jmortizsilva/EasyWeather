@@ -29,6 +29,7 @@ import {
   cancelAllNotifications,
   explainNotificationsBeforeAsking,
   hasNotificationPermission,
+  prepararCanalAndroid,
   requestNotificationPermission,
 } from '../utils/notifications';
 import {
@@ -188,6 +189,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       // Migracion: en versiones anteriores los resumenes eran notificaciones locales programadas.
       // Ahora los envia el servidor, asi que se limpian las que quedaran pendientes en iOS.
       await cancelAllNotifications();
+      // Antes de que pueda llegar nada: sin el canal, Android mete los avisos en «Miscellaneous».
+      await prepararCanalAndroid().catch(() => undefined);
       const stored = await AsyncStorage.getItem(STORAGE_NOTIFICATIONS);
       if (stored) {
         try {
@@ -402,7 +405,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [ensurePermissionForActivation, persist],
   );
 
+  // Si falta el permiso, se pide antes de probar: sin él la prueba fallaba sin haber preguntado nada,
+  // porque el permiso solo se pedía al activar un aviso (lo notó Jose en Android el 2026-11-22).
   const testNotification = useCallback(async () => {
+    if (!(await hasNotificationPermission()) && (await canAskForNotificationPermission())) {
+      await requestNotificationPermission();
+    }
     const ok = await sendTestNotification();
     if (ok) {
       vibrarConfirmacion();

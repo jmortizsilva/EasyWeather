@@ -60,3 +60,7 @@ yarn-error.*
 # Lo que genera Gradle al compilar la parte de Android de los módulos propios. Se coló en dos
 # commits de la rama android (2026-11-21): 1.398 ficheros de caché.
 modules/*/android/build/
+
+# Configuración de Firebase para las notificaciones de Android. El repositorio es público: en
+# local va aquí, y en EAS como variable de tipo fichero, GOOGLE_SERVICES_JSON.
+/google-services.json

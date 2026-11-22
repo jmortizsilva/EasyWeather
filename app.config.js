@@ -25,6 +25,9 @@ export default ({ config }) => {
     android: {
       ...config.android,
       package: ES_PRUEBAS ? 'com.jmortizsilva.tiempo.dev' : config.android.package,
+      // Firebase, para las notificaciones. No está en el repositorio, que es público: en local es el
+      // fichero de la raíz, y en EAS llega como variable de tipo fichero. Lleva los dos paquetes.
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     },
     ios: {
       ...config.ios,

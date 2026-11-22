@@ -19,6 +19,23 @@ function buildDailyBody(day: DayForecast, fields: string[]): string {
   return [info.label, ...details].join('. ');
 }
 
+/**
+ * El canal de Android por el que llegan los avisos, con un nombre en español.
+ *
+ * Expo manda las notificaciones al canal `default`, y si la app no lo ha creado, expo-notifications
+ * las mete en uno de reserva que se llama «Miscellaneous» (BaseNotificationBuilder.kt): es lo que
+ * salía en los ajustes de notificaciones del Pixel el 2026-11-22. Importancia alta para que suene
+ * y se vea arriba, y visible con el teléfono bloqueado: un aviso del tiempo no tiene nada privado.
+ */
+export async function prepararCanalAndroid(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('default', {
+    name: 'Avisos',
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+}
+
 export async function hasNotificationPermission(): Promise<boolean> {
   const { status } = await Notifications.getPermissionsAsync();
   return status === 'granted';
