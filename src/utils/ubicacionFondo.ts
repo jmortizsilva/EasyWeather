@@ -5,7 +5,9 @@ import {
   pararSeguimiento,
   seguimientoParaWidget,
 } from '../../modules/ubicacion-significativa';
+import { Alert, Platform } from 'react-native';
 import { nombreUbicacion } from './geocode';
+import { textosDePlataforma } from './textosPlataforma';
 import { getPushToken } from './push';
 import { destinoDeUbicacion } from './servidorPropio';
 
@@ -108,8 +110,32 @@ export async function pedirPermisoUbicacionSiempre(): Promise<boolean> {
       return false;
     }
   }
+  const yaConcedido = await Location.getBackgroundPermissionsAsync();
+  if (yaConcedido.status === 'granted') {
+    return true;
+  }
+  // En Android, antes del permiso va la explicación que exige Google Play. Sin pulsar «Continuar»
+  // no se pide nada: cerrarla no cuenta como aceptar.
+  const explicacion = textosDePlataforma(Platform.OS).explicacionFondo;
+  if (explicacion && yaConcedido.canAskAgain && !(await preguntar(explicacion))) {
+    return false;
+  }
   const fondo = await Location.requestBackgroundPermissionsAsync();
   return fondo.status === 'granted';
+}
+
+function preguntar({ titulo, texto }: { titulo: string; texto: string }): Promise<boolean> {
+  return new Promise((resolver) => {
+    Alert.alert(
+      titulo,
+      texto,
+      [
+        { text: 'Ahora no', style: 'cancel', onPress: () => resolver(false) },
+        { text: 'Continuar', onPress: () => resolver(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolver(false) },
+    );
+  });
 }
 
 /**

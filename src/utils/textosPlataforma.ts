@@ -20,6 +20,12 @@ export interface TextosPlataforma {
   avisoSinPermisoFondo: string;
   /** Pista del control que pasa de un lugar a otro en Hoy. */
   pistaControlLugares: string;
+  /**
+   * La explicación previa a pedir la ubicación en segundo plano. Solo en Android: Google Play exige
+   * que la app diga, justo antes y con sus palabras, que la recoge con la app cerrada, para qué y
+   * adónde va, y que se acepte con un botón. iOS no la pide y allí no sale.
+   */
+  explicacionFondo?: { titulo: string; texto: string };
 }
 
 const IOS: TextosPlataforma = {
@@ -47,6 +53,12 @@ const ANDROID: TextosPlataforma = {
     'Sin permiso de ubicación todo el tiempo, los avisos usarán tu última ubicación conocida.',
   // Sin los tres dedos: es un gesto de VoiceOver que TalkBack no tiene.
   pistaControlLugares: 'Desliza arriba o abajo para cambiar de lugar',
+  explicacionFondo: {
+    titulo: 'Ubicación en segundo plano',
+    texto:
+      'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura y de lluvia, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos y no se comparte con nadie más. Solo se usa mientras tengas algún aviso activado.\n\n' +
+      'En la pantalla siguiente, elige «Permitir todo el tiempo».',
+  },
 };
 
 export function textosDePlataforma(plataforma: string): TextosPlataforma {
