@@ -13,7 +13,8 @@ export interface SelectorAjustableProps<T> {
  * Una elección entre pocas opciones como UN solo elemento ajustable: VoiceOver dice «Distancia,
  * 35 kilómetros, ajustable» y se cambia deslizando arriba o abajo. Con la vista nativa, como las
  * filas de los días: sin acciones en el rotor y con la braille al día dentro del gesto (ver
- * modules/adjustable-button). Quien no usa VoiceOver toca la opción que quiere.
+ * modules/adjustable-button). En Android, TalkBack dice «Intensidad, Moderada» y al deslizar solo el
+ * valor nuevo. Quien no usa lector de pantalla toca la opción que quiere.
  */
 export default function SelectorAjustable<T>({
   etiqueta,

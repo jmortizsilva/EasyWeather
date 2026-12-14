@@ -1,11 +1,12 @@
 import { View } from 'react-native';
 import { valoresAjustable } from '../../utils/avisoLluvia';
 import { OpcionesVisibles } from './OpcionesVisibles';
-import type { SelectorAjustableProps } from './SelectorAjustable.ios';
+import type { SelectorAjustableProps } from './SelectorAjustable.native';
 
 /**
- * Variante para lo que no es iOS (y para las pruebas). Solo puede declarar el rol de ajustable desde
- * JavaScript; la braille síncrona es cosa de la vista nativa. En iOS se usa SelectorAjustable.ios.tsx.
+ * Variante para las pruebas y la web. Solo puede declarar el rol de ajustable desde JavaScript; la
+ * braille síncrona es cosa de la vista nativa. En iOS y Android se usa SelectorAjustable.native.tsx:
+ * en Android, con esta, TalkBack decía «control deslizante» y no ajustaba nada.
  * Increment y decrement se atienden sin declararlos en accessibilityActions, para que no salgan en
  * el rotor.
  */
