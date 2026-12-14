@@ -170,6 +170,20 @@ export interface ResumenAvisos {
   nivel: NivelAviso;
 }
 
+/**
+ * Lo que dice el radar de AEMET alrededor de un lugar, para la línea de la ficha. Los textos vienen
+ * escritos del servidor (radar/lluvia.ts allí), como los de los avisos. El diseño, en
+ * docs/PROPUESTA-RADAR.md.
+ */
+export interface RadarLugar {
+  /** «Radar 11:20: lluvia moderada a 9 km al oeste». */
+  visible: string;
+  /** «Radar de AEMET de las 11:20: lluvia moderada a 9 kilómetros al oeste». */
+  hablado: string;
+  /** Ninguno de los radares que cubren el sitio tiene imagen reciente: el texto dice desde cuándo. */
+  sinImagen?: boolean;
+}
+
 /** Lo que devuelve el servidor para un punto. Sin avisos, la lista va vacia y el resumen nulo. */
 export interface AvisosLugar {
   avisos: AvisoOficial[];
@@ -229,6 +243,22 @@ export interface AvisosOficialesAlert {
   fenomenosSilenciados: string[];
 }
 
+// Tipo 4: aviso de lluvia por radar, siempre de la ubicacion actual. Lo decide y lo envia el
+// servidor con el radar de AEMET: avisa cuando la lluvia va a llegar, no por distancia. Ver
+// docs/PROPUESTA-AVISO-LLUVIA-CUANDO.md. Los ajustes guardados antes del 2026-11-20 traen ademas
+// `radioKm` y `segundoAviso`, que ya no se usan ni se mandan.
+export type IntensidadLluvia = 'cualquiera' | 'moderada' | 'fuerte';
+
+export interface AvisoLluviaAlert {
+  enabled: boolean;
+  intensidad: IntensidadLluvia;
+  /**
+   * Franja sin avisos, en minutos del dia. Las horas se guardan aunque este desactivada, para que
+   * al volver a activarla salgan las que se eligieron.
+   */
+  noche: { activada: boolean; desde: number; hasta: number };
+}
+
 /** Un fenomeno del catalogo que sirve el servidor, para poder elegir cuales se silencian. */
 export interface FenomenoAviso {
   /** Codigo de AEMET: `PR`, `TO`, `CO`… Es lo que se guarda al silenciar. */
@@ -241,6 +271,7 @@ export interface NotificationSettings {
   summaries: SummaryAlert[];
   threshold: ThresholdAlert;
   avisosOficiales: AvisosOficialesAlert;
+  avisoLluvia: AvisoLluviaAlert;
 }
 
 export interface HourlyForecast {

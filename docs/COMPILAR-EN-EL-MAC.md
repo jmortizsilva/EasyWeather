@@ -241,6 +241,15 @@ puente.
   `package-lock.json` volvía a dictar lo mismo. Se arregló borrando del lockfile las entradas de
   `node_modules/jest-expo` y `node_modules/@react-native/jest-preset` y reinstalando.
 
+- **Abrir la app de desarrollo contra Metro sin tocar el simulador**: `simctl openurl` con el
+  enlace `…://expo-development-client/?url=…` saca un diálogo «¿Abrir en EasyWeather Dev?» que
+  aquí no se puede pulsar, y se queda ahí aunque se repita la orden. El lanzador de Expo lee la
+  dirección de los argumentos de arranque (`initialUrlFromProcessInfo` en
+  `EXDevLauncherController.m`), así que no hace falta el enlace:
+  ```bash
+  xcrun simctl launch <UDID> com.jmortizsilva.tiempo.dev --initialUrl http://localhost:8081
+  ```
+
 - **El simulador es un iPhone 17 con iOS 27** (UDID `ECE0E6A0-0A3B-4CFA-9F03-9EA2D014631A`). Los
   runtimes de iOS 18.2 de antes ya no están. Usar siempre el UDID y no `booted`: con dos simuladores
   arrancados, `booted` manda las órdenes al que no es.
@@ -280,6 +289,17 @@ diseño y las fases, en [PROPUESTA-WIDGET.md](PROPUESTA-WIDGET.md). Tres cosas q
   queda colgado esperando un permiso). Para verlo, `herramientas/captura-widget.sh <UDID>` dibuja
   las mismas vistas en PNG, en los dos tamaños, claro y oscuro, letra normal y al máximo, e imprime
   lo que leería VoiceOver. Necesita que la app se haya abierto una vez para dejar los datos.
+
+## 8. Después de publicar una versión, TestFlight ya no la acepta
+
+Cuando Apple aprueba una versión para la Store, **cierra ese número también para TestFlight**. La
+build 27 (beta, del 2026-11-11) se compiló con la 1.2.0 ya publicada, y Apple la rechazó al subirla
+con ITMS-90186 («The train version '1.2.0' is closed») e ITMS-90062. EAS no avisa: la build termina
+bien y el rechazo llega después, por correo.
+
+Así que **la primera build después de una versión publicada sube `version` en `app.json`**, sea para
+la Store o solo para los probadores. Con `runtimeVersion` fijo a mano no cambia nada más: las
+actualizaciones por aire siguen llegando igual a la build nueva y a la de la Store.
 
 ## Datos del Mac, para no volver a averiguarlos
 
