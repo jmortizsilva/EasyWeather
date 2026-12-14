@@ -1,10 +1,12 @@
-// Deja en el App Group lo que el widget tiene que enseñar, cada vez que cambia algo de los lugares.
-// No pinta nada. Los textos se deciden en datosWidget.ts; aquí solo se escriben y se avisa a iOS.
+// Deja al widget lo que tiene que enseñar, cada vez que cambia algo de los lugares: en iOS, en el App
+// Group; en Android, en el módulo del widget (modules/widget-tiempo). No pinta nada. Los textos se
+// deciden en datosWidget.ts, los mismos para los dos; aquí solo se escriben y se avisa al sistema.
 
 import { ExtensionStorage } from '@bacons/apple-targets';
 import * as Application from 'expo-application';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
+import { guardarDatosWidget } from '../../modules/widget-tiempo';
 import { usePlaces } from '../state/PlacesContext';
 import { eleccionAplicable } from '../utils/estaciones';
 import { destinoDeWidget } from '../utils/servidorPropio';
@@ -41,7 +43,7 @@ export default function PublicadorWidget() {
     // El grupo sale del identificador REAL de la app, no del de app.json: con Metro, la
     // configuración de Expo dice el de la app publicada aunque esto sea la de pruebas.
     const id = Application.applicationId;
-    if (Platform.OS !== 'ios' || !id) return;
+    if (Platform.OS === 'ios' ? !id : Platform.OS !== 'android') return;
 
     const temporizador = setTimeout(() => {
       const lugares = currentLocationPlace ? [currentLocationPlace, ...places] : places;
@@ -55,8 +57,13 @@ export default function PublicadorWidget() {
           ? estacionPorLugar[place.id]?.id
           : undefined,
       }));
-      const datos = datosWidget(fuentes, destinoDeWidget());
-      new ExtensionStorage(`group.${id}`).set(CLAVE, JSON.stringify(datos));
+      const datos = JSON.stringify(datosWidget(fuentes, destinoDeWidget()));
+      if (Platform.OS === 'android') {
+        // Un fallo aquí deja el widget con lo de la vez anterior, que lleva su hora: no tumba la app.
+        guardarDatosWidget(datos).catch(() => undefined);
+        return;
+      }
+      new ExtensionStorage(`group.${id}`).set(CLAVE, datos);
       ExtensionStorage.reloadWidget();
     }, ESPERA_MS);
     return () => clearTimeout(temporizador);

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dos por dos, como el pequeño de iOS. Media hora es lo mínimo que deja Android entre refrescos. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:minWidth="110dp"
+  android:minHeight="110dp"
+  android:targetCellWidth="2"
+  android:targetCellHeight="2"
+  android:resizeMode="none"
+  android:updatePeriodMillis="1800000"
+  android:initialLayout="@layout/glance_default_loading_layout"
+  android:description="@string/widget_tiempo_descripcion"
+  android:widgetCategory="home_screen" />
