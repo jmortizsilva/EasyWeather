@@ -32,7 +32,9 @@
 import { writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
-const AGENTE = 'EasyWeather/1.0 (https://github.com/jmortizsilva; jmortizsilva@gmail.com)';
+// Wikidata pide que el cliente diga cómo contactar con quien lo usa. Vale la dirección del
+// repositorio, donde se pueden abrir incidencias; un correo aquí quedaría publicado.
+const AGENTE = 'EasyWeather/1.0 (https://github.com/jmortizsilva/EasyWeather)';
 const SALIDA = new URL('../src/data/municipios.ts', import.meta.url);
 
 // El año de la lista del INE va dentro de su URL, asi que hay que decirlo a mano.
