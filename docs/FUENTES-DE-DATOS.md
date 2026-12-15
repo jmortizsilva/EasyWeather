@@ -386,6 +386,54 @@ Aun con 13 minutos, la hora de la medición se enseña **siempre**, y el número
 previsto: la medición es de un punto concreto y de hace un rato; la previsión es de tu hora y de tu
 sitio. Son cosas distintas y las dos se dicen por su nombre.
 
+## La lluvia de la próxima hora: se probó con el radar y se quitó
+
+Del 11 de noviembre al 15 de diciembre de 2026 la app enseñó en la ficha una línea con el radar de
+AEMET («Radar 11:20: lluvia débil a 3 km al sur») y tuvo un aviso de lluvia. Las dos cosas las
+calculaba el servidor con los barridos de los quince radares regionales. **Se quitaron el
+2026-12-15 porque decían que llovía con sol.**
+
+### Lo que se midió
+
+El 15 de diciembre, en Madrid y con el cielo despejado, la ficha decía «lluvia débil a 3 km». Pasados
+por el código del servidor los barridos del radar de Madrid (que está unos 25 km al sur de Sol), en el
+centro dijo «sin lluvia» en 7 de los 70 barridos de ese día y en 30 de 116 el día anterior; el resto,
+lluvia débil o moderada a 9-14 km. Eran **ecos de suelo alrededor del radar**, que salen más con
+tiempo estable y despejado, justo cuando más se nota que es mentira.
+
+La máscara del servidor no los tapaba: se aprendió con dos semanas de octubre y tapaba lo encendido en
+más del 25 % de los barridos. Un píxel a 13 km del radar estaba en el 23,8 % en octubre y en el 59 % el
+15 de diciembre. Ya en octubre había algún eco sin tapar a menos de 20 km del radar en la mitad de los
+barridos.
+
+Y el estudio que daba por bueno el aviso (46 de cada 100 avisos seguidos de lluvia) **no lo podía
+ver**: puntuaba si llovía «según el propio radar», así que un eco de suelo contaba como acierto.
+
+### Por qué no se arregló
+
+Filtrar los ecos (descartar manchas pequeñas, o las que no se mueven entre barridos) se planteó y no se
+hizo: había que medir los números, con riesgo de comerse lluvia de verdad —un chubasco pequeño, o
+lluvia que se queda quieta—, y aun así no habría garantía. Rehacer la máscara con más días ayuda pero
+no basta, porque estos ecos cambian con el tiempo que hace. La conclusión: si vuelve, que sea de un
+servicio que ya lo haga bien.
+
+### Los servicios que se miraron (2026-12-15)
+
+- **Apple WeatherKit**, lluvia de la próxima hora minuto a minuto. Gratis hasta 500.000 consultas al
+  mes con la cuenta de desarrollador, y se puede pedir desde el servidor, así que valdría también para
+  Android. **No se sabe si cubre España**: la lista de Apple para esa función nombra Australia,
+  Irlanda, Japón, Reino Unido y Estados Unidos. Tiene una consulta de disponibilidad por coordenadas
+  (`/api/v1/availability/{lat}/{lon}`); es lo primero que hay que mirar si se retoma.
+- **Open-Meteo cada 15 minutos** (`minutely_15=precipitation`). Ya es el proveedor de la app y no cuesta
+  nada. Con `models=meteofrance_seamless` contesta en Madrid con el modelo AROME. Es previsión, no
+  radar: no se inventa lluvia, pero puede no ver un chubasco que el modelo no previó.
+- **Weatherbit, meteoblue, Google (experimental), Airpult**: de pago y con radar, sin poder confirmar
+  la cobertura de España ni el precio.
+
+Lo borrado (la ficha del radar, el aviso, la máscara, el estudio y las propuestas) está en el
+historial: en la app, `git show 79196e6:docs/ESTUDIO-AVISO-LLUVIA.md` y las tres `PROPUESTA-*` de esa
+misma carpeta; en el servidor, el commit `24420d6`.
+
 ## Atribución y licencias
 
 - **AEMET**: autoriza el uso y la reproducción **citando a AEMET como autora** de la información.

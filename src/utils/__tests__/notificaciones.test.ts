@@ -65,6 +65,21 @@ describe('completarAjustes', () => {
     });
   });
 
+  // La 1.2.1 de TestFlight guardaba el aviso de lluvia por radar, que se quitó el 2026-12-15. Si se
+  // quedara en los ajustes se volvería a guardar en cada cambio, sin que nada lo lea.
+  it('quita el aviso de lluvia que guardaba la versión con radar y deja lo demás', () => {
+    const guardados = {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      threshold: { enabled: true, maxThreshold: 32, minThreshold: 2 },
+      avisoLluvia: { enabled: true, intensidad: 'cualquiera', noche: { activada: false } },
+    } as unknown as NotificationSettings;
+
+    const completos = completarAjustes(guardados);
+
+    expect('avisoLluvia' in completos).toBe(false);
+    expect(completos.threshold.maxThreshold).toBe(32);
+  });
+
   // isValidSettings decide si lo guardado se usa o se tira. Tiene que seguir aceptando lo viejo,
   // o la migración no llegaría a ejecutarse nunca y se perderían los avisos de quien ya los tenía.
   it('unos ajustes sin el campo nuevo siguen siendo válidos', () => {

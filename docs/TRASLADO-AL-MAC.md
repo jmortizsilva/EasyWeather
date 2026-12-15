@@ -31,7 +31,7 @@ Es la parte que se olvida, porque todo lo demás lo trae `git clone` y parece qu
 |---|---|---|
 | `desarrollo-ios-rn` | `master` | `comun/` (guías, el puente) y, dentro, este proyecto |
 | `Tiempo/easyweather` | **`desarrollo`** | la app; `main` es lo publicado |
-| `servidor-notificaciones` | `main` | el servidor de avisos y la recogida de radar |
+| `servidor-notificaciones` | `main` | el servidor de avisos (la recogida de radar se quitó el 2026-12-15) |
 
 `comun/` es compartido entre proyectos: **se propone, se aprueba y entonces se commitea.**
 
