@@ -4,13 +4,7 @@
 // habla con expo-notifications y con Open-Meteo, y basta con importarlo para que expo-notifications
 // suelte avisos por consola. Separandolo, esta parte se prueba sin arrastrar nada de eso.
 
-import {
-  AvisoLluviaAlert,
-  AvisosOficialesAlert,
-  NotificationSettings,
-  SummaryAlert,
-  ThresholdAlert,
-} from '../types';
+import { AvisosOficialesAlert, NotificationSettings, SummaryAlert, ThresholdAlert } from '../types';
 
 // Títulos tal y como los genera buildDayDetails; el usuario elige cuáles quiere en el resumen.
 export const DAILY_FIELD_OPTIONS = [
@@ -43,19 +37,10 @@ export const DEFAULT_AVISOS_OFICIALES: AvisosOficialesAlert = {
   fenomenosSilenciados: [],
 };
 
-// Lo aprobado el 2026-11-11 (docs/PROPUESTA-AVISO-LLUVIA.md): cualquier lluvia y la franja de noche
-// desactivada, que propone de 23:00 a 8:00 al activarla.
-export const DEFAULT_AVISO_LLUVIA: AvisoLluviaAlert = {
-  enabled: false,
-  intensidad: 'cualquiera',
-  noche: { activada: false, desde: 23 * 60, hasta: 8 * 60 },
-};
-
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   summaries: [],
   threshold: DEFAULT_THRESHOLD,
   avisosOficiales: DEFAULT_AVISOS_OFICIALES,
-  avisoLluvia: DEFAULT_AVISO_LLUVIA,
 };
 
 export function createSummaryAlert(placeId: string): SummaryAlert {
@@ -81,22 +66,25 @@ export function isValidSettings(value: unknown): value is NotificationSettings {
 }
 
 /**
- * Completa lo leido del disco con lo que falte. Hace falta porque `avisosOficiales` y `avisoLluvia`
- * se anadieron despues: quien ya tenia la app guardo sus ajustes sin esos campos, y sin esto la
- * pantalla se quedaria leyendo `undefined.enabled`. No se sube la version de la clave de almacenamiento a
+ * Completa lo leido del disco con lo que falte. Hace falta porque `avisosOficiales` se anadio
+ * despues: quien ya tenia la app guardo sus ajustes sin ese campo, y sin esto la pantalla se
+ * quedaria leyendo `undefined.enabled`. No se sube la version de la clave de almacenamiento a
  * proposito: eso borraria los avisos que la gente ya tiene configurados.
+ *
+ * Y quita `avisoLluvia`, que guardaba la 1.2.1 de TestFlight: el aviso de lluvia por radar se quitó
+ * el 2026-12-15 y, si se quedara, se volvería a guardar y a mandar al servidor sin que nadie lo use.
  */
 export function completarAjustes(settings: NotificationSettings): NotificationSettings {
   const oficiales = settings.avisosOficiales ?? DEFAULT_AVISOS_OFICIALES;
+  const resto: Record<string, unknown> = { ...settings };
+  delete resto.avisoLluvia;
   return {
-    ...settings,
+    ...(resto as unknown as NotificationSettings),
     avisosOficiales: {
       ...oficiales,
       // Se anadio despues que el resto de `avisosOficiales`, asi que hay ajustes guardados sin
       // ella. Lista vacia = no hay nada silenciado, que es lo que esa gente tenia hasta ahora.
       fenomenosSilenciados: oficiales.fenomenosSilenciados ?? [],
     },
-    // Tambien llego despues: quien lo tenia guardado de antes no tiene el campo.
-    avisoLluvia: settings.avisoLluvia ?? DEFAULT_AVISO_LLUVIA,
   };
 }

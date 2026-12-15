@@ -5,10 +5,8 @@ import EstadoUbicacion from '../../components/EstadoUbicacion';
 import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
 import { formatTime } from '../../utils/ajustesAvisos';
-import { estadoAvisoLluvia } from '../../utils/avisoLluvia';
 import { useAccionesDeDesarrollo } from '../../desarrollo/automatizacion';
 import AvisoTemperatura from './AvisoTemperatura';
-import AvisoLluvia from './AvisoLluvia';
 import AvisosOficiales from './AvisosOficiales';
 import AvisosResumen from './AvisosResumen';
 import { crearEstilos } from './estilos';
@@ -17,18 +15,17 @@ import { TOPE_TITULO } from '../../theme/letraGrande';
 import TapaBarraDeEstado from '../../components/TapaBarraDeEstado';
 
 // La pestaña Avisos es un indice, no un formulario. Antes era una sola pantalla con las tres cosas
-// seguidas —temperatura, resumenes y avisos oficiales; despues llego el de lluvia—, y con VoiceOver llegar a la ultima eran
-// muchos deslizamientos por delante de cosas que no buscabas. Dos niveles, como las apps de Apple.
+// seguidas —temperatura, resumenes y avisos oficiales—, y con VoiceOver llegar a la ultima eran muchos
+// deslizamientos por delante de cosas que no buscabas. Dos niveles, como las apps de Apple.
 //
 // Cada fila lleva su estado escrito debajo para no tener que entrar solo a mirarlo.
 
-type Seccion = 'temperatura' | 'resumenes' | 'oficiales' | 'lluvia';
+type Seccion = 'temperatura' | 'resumenes' | 'oficiales';
 
 const TITULOS: Record<Seccion, string> = {
   temperatura: 'Aviso de temperatura',
   resumenes: 'Avisos de resumen',
   oficiales: 'Avisos oficiales de AEMET',
-  lluvia: 'Aviso de lluvia',
 };
 
 export default function AvisosIndexScreen() {
@@ -65,7 +62,6 @@ export default function AvisosIndexScreen() {
     oficiales: settings.avisosOficiales.enabled
       ? `Desde el ${settings.avisosOficiales.nivelMinimo}`
       : 'Desactivados',
-    lluvia: estadoAvisoLluvia(settings.avisoLluvia),
   };
 
   const cerrar = () => setAbierta(undefined);
@@ -77,7 +73,6 @@ export default function AvisosIndexScreen() {
     abrirTemperatura: () => setAbierta('temperatura'),
     abrirResumenes: () => setAbierta('resumenes'),
     abrirOficiales: () => setAbierta('oficiales'),
-    abrirLluvia: () => setAbierta('lluvia'),
     cerrarSeccion: cerrar,
   });
 
@@ -85,8 +80,7 @@ export default function AvisosIndexScreen() {
   const algunAvisoActivo =
     settings.threshold.enabled ||
     settings.summaries.some((s) => s.enabled) ||
-    settings.avisosOficiales.enabled ||
-    settings.avisoLluvia.enabled;
+    settings.avisosOficiales.enabled;
 
   return (
     <>
@@ -160,7 +154,6 @@ export default function AvisosIndexScreen() {
           {abierta === 'temperatura' && <AvisoTemperatura onCerrar={cerrar} />}
           {abierta === 'resumenes' && <AvisosResumen onCerrar={cerrar} />}
           {abierta === 'oficiales' && <AvisosOficiales onCerrar={cerrar} />}
-          {abierta === 'lluvia' && <AvisoLluvia onCerrar={cerrar} />}
 
           {banner ? <Toast texto={banner} abajo={insets.bottom + 24} /> : null}
         </View>
