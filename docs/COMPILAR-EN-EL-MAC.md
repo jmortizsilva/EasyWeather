@@ -2,7 +2,16 @@
 
 Medido el 2026-10-09, el primer día que se compiló iOS en local. **No es una guía teórica: todo lo
 que hay aquí se ejecutó, y lo que no funcionó está marcado como tal.** Lo general de iOS está en el
-`CLAUDE.md` de la carpeta padre; el traslado desde Windows, en [TRASLADO-AL-MAC.md](TRASLADO-AL-MAC.md).
+`CLAUDE.md` de la carpeta padre.
+
+**Lo que no viene con `git clone`**, y sin lo cual no se compila ni se despliega:
+
+- `google-services.json` en la raíz (Firebase, para las notificaciones de Android). En EAS va como
+  variable de tipo fichero, `GOOGLE_SERVICES_JSON`.
+- `.env.local` con `EXPO_PUBLIC_APP_KEY`, la clave de la app ante el servidor. En EAS está en el
+  entorno `production`.
+- El token de EAS (`EXPO_TOKEN`, en `~/.zshrc`) o una sesión con `npx eas-cli login`.
+- El alias `vps` de `~/.ssh/config` y su clave privada, para desplegar el servidor.
 
 ## Estado en una línea
 
