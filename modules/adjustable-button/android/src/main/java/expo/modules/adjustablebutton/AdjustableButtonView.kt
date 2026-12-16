@@ -53,6 +53,13 @@ class AdjustableButtonView(context: Context, appContext: AppContext) :
 
   var valorAlSubir: String = ""
   var valorAlBajar: String = ""
+
+  /**
+   * El NOMBRE de la acción de tocar dos veces («abrir la ficha completa del día»), no una pista
+   * entera: TalkBack le pone delante «Toca dos veces para» y lo dice al final, tras una pausa.
+   * No va en hintText: la fila no tiene nombre (el día va en el estado, ver arriba), y TalkBack
+   * toma la sugerencia por nombre y la leía antes que el día, en cada fila (Jose, 2026-12-16).
+   */
   var pista: String = ""
 
   /** Las filas de los días se abren; el control de lugares no tiene nada que activar. */
@@ -74,9 +81,14 @@ class AdjustableButtonView(context: Context, appContext: AppContext) :
           info.addAction(AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
           if (esBoton) {
             info.isClickable = true
-            info.addAction(AccessibilityActionCompat.ACTION_CLICK)
+            info.addAction(
+              if (pista.isNotEmpty()) {
+                AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, pista)
+              } else {
+                AccessibilityActionCompat.ACTION_CLICK
+              },
+            )
           }
-          if (pista.isNotEmpty()) info.hintText = pista
         }
 
         override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {

@@ -1,7 +1,7 @@
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import AdjustableButton from '../../modules/adjustable-button';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import {
-  DAY_ROW_HINT,
   DayRowContent,
   DayRowProps,
   dayRowStyles,
@@ -25,7 +25,7 @@ export default function DayRow({ day, isLast, onOpen }: DayRowProps) {
       // El valor tras el próximo flick, para que la vista nativa refresque la braille síncrona.
       valueOnIncrement={valueOnIncrement}
       valueOnDecrement={valueOnDecrement}
-      hint={DAY_ROW_HINT}
+      hint={textosDePlataforma(Platform.OS).pistaDia}
       onAccessibilityActivate={onOpen}
       onAccessibilityDecrement={next}
       onAccessibilityIncrement={previous}>

@@ -18,8 +18,18 @@ export interface TextosPlataforma {
   notificacionesBloqueadas: string;
   /** Aviso al activar un aviso sin conceder la ubicación en segundo plano. */
   avisoSinPermisoFondo: string;
-  /** Pista del control que pasa de un lugar a otro en Hoy. */
-  pistaControlLugares: string;
+  /**
+   * Lo que se dice de las filas de los días, que se abren. En iOS es la pista de VoiceOver, entera.
+   * En Android es el NOMBRE de la acción de tocar: TalkBack le pone delante «Toca dos veces para» y
+   * lo dice al final, tras una pausa. Como pista se leía antes que el día, en cada fila, porque la
+   * fila no tiene nombre y TalkBack toma la pista por nombre (Jose, 2026-12-16).
+   */
+  pistaDia: string;
+  /**
+   * Pista del control que pasa de un lugar a otro en Hoy. Solo en iOS: en Android se leía antes que
+   * el lugar, por lo mismo que la de los días, y TalkBack ya anuncia el control como deslizante.
+   */
+  pistaControlLugares?: string;
   /**
    * La explicación previa a pedir la ubicación en segundo plano. Solo en Android: Google Play exige
    * que la app diga, justo antes y con sus palabras, que la recoge con la app cerrada, para qué y
@@ -37,6 +47,7 @@ const IOS: TextosPlataforma = {
     'iOS tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes de iOS, en EasyWeather, Notificaciones.',
   avisoSinPermisoFondo:
     'Sin permiso de ubicación siempre, los avisos usarán tu última ubicación conocida.',
+  pistaDia: 'Toca dos veces para abrir la ficha completa del día',
   pistaControlLugares: CONTROL_PAGINAS_HINT,
 };
 
@@ -51,12 +62,11 @@ const ANDROID: TextosPlataforma = {
     'Android tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes, Aplicaciones, EasyWeather, Notificaciones.',
   avisoSinPermisoFondo:
     'Sin permiso de ubicación todo el tiempo, los avisos usarán tu última ubicación conocida.',
-  // Sin los tres dedos: es un gesto de VoiceOver que TalkBack no tiene.
-  pistaControlLugares: 'Desliza arriba o abajo para cambiar de lugar',
+  pistaDia: 'abrir la ficha completa del día',
   explicacionFondo: {
     titulo: 'Ubicación en segundo plano',
     texto:
-      'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura y de lluvia, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos y no se comparte con nadie más. Solo se usa mientras tengas algún aviso activado.\n\n' +
+      'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos y no se comparte con nadie más. Solo se usa mientras tengas algún aviso activado.\n\n' +
       'En la pantalla siguiente, elige «Permitir todo el tiempo».',
   },
 };

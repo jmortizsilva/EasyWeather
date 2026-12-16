@@ -16,7 +16,27 @@ describe('los textos de cada sistema', () => {
     expect(texto).toContain('«Permitir todo el tiempo»');
   });
 
+  it('la explicación de la ubicación no promete el aviso de lluvia, que se quitó', () => {
+    expect(textosDePlataforma('android').explicacionFondo!.texto).not.toMatch(/lluvia/i);
+  });
+
+  // TalkBack le pone delante «Toca dos veces para» al nombre de la acción y lo dice al final. Si
+  // el texto trajera su propio «Toca dos veces», se oiría dos veces.
+  it('en Android, lo de los días es el nombre de la acción de tocar, no una pista entera', () => {
+    const { pistaDia } = textosDePlataforma('android');
+    expect(pistaDia).toBe('abrir la ficha completa del día');
+    expect(pistaDia).not.toMatch(/toca/i);
+  });
+
+  // Como pista se leía antes que el lugar, y TalkBack ya anuncia el control como deslizante.
+  it('en Android el control de lugares no lleva pista', () => {
+    expect(textosDePlataforma('android').pistaControlLugares).toBeUndefined();
+  });
+
   it('en iOS se quedan como estaban', () => {
+    expect(textosDePlataforma('ios').pistaDia).toBe(
+      'Toca dos veces para abrir la ficha completa del día',
+    );
     expect(textosDePlataforma('ios').pistaCompartir).toBe('Abre la hoja para compartir de iOS');
     expect(textosDePlataforma('ios').quienPregunta).toBe(
       'A continuación iOS te preguntará por esos permisos.',
