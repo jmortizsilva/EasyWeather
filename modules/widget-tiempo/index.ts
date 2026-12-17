@@ -5,6 +5,7 @@ import { requireOptionalNativeModule } from 'expo';
 
 interface ModuloNativo {
   guardar(json: string): Promise<void>;
+  hayWidgetDeUbicacion(): Promise<boolean>;
 }
 
 const nativo = requireOptionalNativeModule<ModuloNativo>('WidgetTiempo');
@@ -15,4 +16,9 @@ const nativo = requireOptionalNativeModule<ModuloNativo>('WidgetTiempo');
  */
 export async function guardarDatosWidget(json: string): Promise<void> {
   await nativo?.guardar(json);
+}
+
+/** Si hay algún widget puesto y enseña la ubicación actual. */
+export async function hayWidgetDeUbicacion(): Promise<boolean> {
+  return (await nativo?.hayWidgetDeUbicacion()) ?? false;
 }

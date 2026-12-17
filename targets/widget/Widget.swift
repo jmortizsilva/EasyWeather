@@ -17,6 +17,9 @@ struct Proveedor: AppIntentTimelineProvider {
   func timeline(for configuracion: ConfiguracionWidget, in context: Context) async -> Timeline<Entrada> {
     let ahora = Date.now
     var actual = entrada(configuracion, en: ahora)
+    if actual.contenido.lugar?.id == idUbicacionActual {
+      apuntarWidgetDeUbicacion(ahora)
+    }
     // Lo que dejó la app puede ser de ayer si no se ha abierto: se pide el lugar al servidor y se
     // usa si es más reciente. Si es la ubicación actual y el teléfono se ha movido, se pide el sitio
     // nuevo, y se usa aunque lo de la app sea más reciente, porque es de otro sitio. Si el servidor
@@ -51,6 +54,17 @@ struct Proveedor: AppIntentTimelineProvider {
       contenido: resolver(leerDatos(), id: configuracion.lugar?.id),
       claves: configuracion.claves)
   }
+}
+
+/// La misma clave que CLAVE_IOS en src/widget/widgetDeUbicacion.ts.
+let claveWidgetUbicacion = "widgetUbicacion"
+
+/// Le dice a la app que hay un widget de «Mi ubicación», para que ofrezca el permiso «Siempre» si
+/// falta (src/utils/permisoWidget.ts). Desde la app no hay forma sencilla de saberlo.
+func apuntarWidgetDeUbicacion(_ fecha: Date) {
+  guard let id = identificadorApp() else { return }
+  UserDefaults(suiteName: "group.\(id)")?.set(
+    String(Int(fecha.timeIntervalSince1970 * 1000)), forKey: claveWidgetUbicacion)
 }
 
 struct VistaEnWidget: View {

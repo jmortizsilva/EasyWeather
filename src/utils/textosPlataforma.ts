@@ -36,6 +36,13 @@ export interface TextosPlataforma {
    * adónde va, y que se acepte con un botón. iOS no la pide y allí no sale.
    */
   explicacionFondo?: { titulo: string; texto: string };
+  /**
+   * La explicación al abrir la app con un widget de «Mi ubicación» puesto y sin el permiso de segundo
+   * plano. Sale una sola vez (Jose, 2026-12-17). En Android hace también de la explicación que exige
+   * Google Play, así que dice lo mismo que `explicacionFondo`: que se recoge con la app cerrada y
+   * adónde va.
+   */
+  explicacionWidget: { titulo: string; texto: string };
 }
 
 const IOS: TextosPlataforma = {
@@ -49,6 +56,12 @@ const IOS: TextosPlataforma = {
     'Sin permiso de ubicación siempre, los avisos usarán tu última ubicación conocida.',
   pistaDia: 'Toca dos veces para abrir la ficha completa del día',
   pistaControlLugares: CONTROL_PAGINAS_HINT,
+  explicacionWidget: {
+    titulo: 'El widget y tu ubicación',
+    texto:
+      'Para que el widget de Mi ubicación cambie de sitio cuando te mueves, aunque no abras la app, EasyWeather necesita el permiso de ubicación «Siempre». Para el widget, la ubicación no sale del teléfono.\n\n' +
+      'A continuación iOS te preguntará.',
+  },
 };
 
 // La ruta de Ajustes es la de un Pixel; en otras marcas cambia algo, pero «Aplicaciones» y
@@ -66,7 +79,13 @@ const ANDROID: TextosPlataforma = {
   explicacionFondo: {
     titulo: 'Ubicación en segundo plano',
     texto:
-      'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos y no se comparte con nadie más. Solo se usa mientras tengas algún aviso activado.\n\n' +
+      'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos solo mientras tengas algún aviso activado, y no se comparte con nadie más. El widget de Mi ubicación también la usa, sin que salga del teléfono.\n\n' +
+      'En la pantalla siguiente, elige «Permitir todo el tiempo».',
+  },
+  explicacionWidget: {
+    titulo: 'El widget y tu ubicación',
+    texto:
+      'Para que el widget de Mi ubicación cambie de sitio cuando te mueves, EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando. Para el widget, la ubicación no sale del teléfono.\n\n' +
       'En la pantalla siguiente, elige «Permitir todo el tiempo».',
   },
 };

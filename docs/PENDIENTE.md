@@ -62,11 +62,13 @@ en [PROPUESTA-WIDGET.md](PROPUESTA-WIDGET.md). Lo que la propuesta incluía y no
 - **El tamaño grande**, con los próximos tres días.
 - **Los de la pantalla bloqueada**: en línea (temperatura y cielo) y rectangular (lugar, temperatura
   y un dato).
-- **Ofrecer el permiso «Siempre» al añadir el widget.** Hoy solo se pide al activar un aviso, así
-  que quien no tenga avisos no ve moverse «Mi ubicación» hasta que iOS refresca el widget, salvo que
-  lo active a mano en Ajustes. Toca un permiso: se decide antes.
+Los dos son nativos: van en una build, no por aire.
 
-Los tres son nativos: van en una build, no por aire.
+El permiso de ubicación en segundo plano para el widget ya se ofrece (2026-12-17): al abrir la app
+con un widget de «Mi ubicación» puesto y sin el permiso, una sola vez. Se descartó pedirlo todo al
+abrir la app por primera vez, porque Google Play exige pedirlo ligado a la función que lo usa, y al
+inicio serían tres o cuatro diálogos seguidos antes de ver el tiempo. Está en
+`src/utils/permisoWidget.ts`.
 
 ---
 

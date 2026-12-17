@@ -10,7 +10,8 @@ import { guardarDatosWidget } from '../../modules/widget-tiempo';
 import { usePlaces } from '../state/PlacesContext';
 import { eleccionAplicable } from '../utils/estaciones';
 import { destinoDeWidget } from '../utils/servidorPropio';
-import { sincronizarSeguimientoWidget } from '../utils/ubicacionFondo';
+import { ofrecerPermisoPorWidget, sincronizarSeguimientoWidget } from '../utils/ubicacionFondo';
+import { hayWidgetDeUbicacion } from './widgetDeUbicacion';
 import { FuenteLugar, datosWidget } from './datosWidget';
 
 /** Clave en el almacén compartido; el widget la lee con el mismo nombre (Datos.swift). */
@@ -29,12 +30,17 @@ export default function PublicadorWidget() {
   } = usePlaces();
 
   // El seguimiento que avisa al widget al moverte: al abrir y al volver a la app, por si el
-  // permiso de ubicación ha cambiado mientras tanto.
+  // permiso de ubicación ha cambiado mientras tanto. Antes, si hay un widget de «Mi ubicación» y
+  // falta el permiso, se ofrece (una vez).
   useEffect(() => {
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
-    void sincronizarSeguimientoWidget();
+    const alAbrir = async () => {
+      await ofrecerPermisoPorWidget(await hayWidgetDeUbicacion());
+      await sincronizarSeguimientoWidget();
+    };
+    void alAbrir();
     const suscripcion = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') void sincronizarSeguimientoWidget();
+      if (estado === 'active') void alAbrir();
     });
     return () => suscripcion.remove();
   }, []);

@@ -16,6 +16,24 @@ describe('los textos de cada sistema', () => {
     expect(texto).toContain('«Permitir todo el tiempo»');
   });
 
+  // Lo que se envía al servidor y lo que no: desde que el widget de Android sigue la ubicación, el
+  // permiso se usa también sin avisos, y la explicación decía que no.
+  it('la explicación de los avisos no dice que la ubicación solo se usa con avisos', () => {
+    const { texto } = textosDePlataforma('android').explicacionFondo!;
+    expect(texto).not.toContain('Solo se usa mientras');
+    expect(texto).toContain('sin que salga del teléfono');
+  });
+
+  it('la explicación del widget dice lo que exige Google en Android, y en iOS pide «Siempre»', () => {
+    const android = textosDePlataforma('android').explicacionWidget.texto;
+    expect(android).toContain('aunque la app esté cerrada');
+    expect(android).toContain('no sale del teléfono');
+    expect(android).toContain('«Permitir todo el tiempo»');
+    const ios = textosDePlataforma('ios').explicacionWidget.texto;
+    expect(ios).toContain('«Siempre»');
+    expect(ios).toContain('iOS te preguntará');
+  });
+
   it('la explicación de la ubicación no promete el aviso de lluvia, que se quitó', () => {
     expect(textosDePlataforma('android').explicacionFondo!.texto).not.toMatch(/lluvia/i);
   });

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import {
   empezarSeguimiento,
@@ -7,6 +8,7 @@ import {
 } from '../../modules/ubicacion-significativa';
 import { Alert, Platform } from 'react-native';
 import { nombreUbicacion } from './geocode';
+import { debeOfrecerPermisoPorWidget } from './permisoWidget';
 import { textosDePlataforma } from './textosPlataforma';
 import { getPushToken } from './push';
 import { destinoDeUbicacion } from './servidorPropio';
@@ -102,7 +104,9 @@ async function limpiarGeovallaAntigua(): Promise<void> {
 // Se mantiene aunque ahora mismo no haya seguimiento en segundo plano: es el permiso que necesita
 // el modulo nativo que viene, y pedirlo cuando toca (al activar un aviso) es mejor que pedirlo de
 // golpe el dia que aparezca.
-export async function pedirPermisoUbicacionSiempre(): Promise<boolean> {
+export async function pedirPermisoUbicacionSiempre(
+  opciones: { yaExplicado?: boolean } = {},
+): Promise<boolean> {
   const enUso = await Location.getForegroundPermissionsAsync();
   if (enUso.status !== 'granted') {
     const pedido = await Location.requestForegroundPermissionsAsync();
@@ -117,7 +121,12 @@ export async function pedirPermisoUbicacionSiempre(): Promise<boolean> {
   // En Android, antes del permiso va la explicación que exige Google Play. Sin pulsar «Continuar»
   // no se pide nada: cerrarla no cuenta como aceptar.
   const explicacion = textosDePlataforma(Platform.OS).explicacionFondo;
-  if (explicacion && yaConcedido.canAskAgain && !(await preguntar(explicacion))) {
+  if (
+    explicacion &&
+    !opciones.yaExplicado &&
+    yaConcedido.canAskAgain &&
+    !(await preguntar(explicacion))
+  ) {
     return false;
   }
   const fondo = await Location.requestBackgroundPermissionsAsync();
@@ -183,6 +192,39 @@ export async function sincronizarSeguimientoWidget(): Promise<void> {
     await seguimientoParaWidget(fondo.status === 'granted');
   } catch {
     // Sin esto el widget sigue funcionando, solo que se entera más tarde de que te has movido.
+  }
+}
+
+const STORAGE_PERMISO_WIDGET_OFRECIDO = 'permisoWidgetOfrecido';
+let ofreciendo = false;
+
+/**
+ * Con un widget de «Mi ubicación» y sin el permiso de segundo plano, lo explica y lo pide, una sola
+ * vez. Se llama al abrir la app y al volver a ella; `ofreciendo` evita que el regreso de primer plano
+ * que provoca el propio diálogo del sistema lo lance otra vez a medias.
+ */
+export async function ofrecerPermisoPorWidget(hayWidgetDeUbicacion: boolean): Promise<void> {
+  if (ofreciendo || !hayWidgetDeUbicacion) return;
+  ofreciendo = true;
+  try {
+    const fondo = await Location.getBackgroundPermissionsAsync();
+    const yaOfrecido = (await AsyncStorage.getItem(STORAGE_PERMISO_WIDGET_OFRECIDO)) != null;
+    const ofrecer = debeOfrecerPermisoPorWidget({
+      hayWidgetDeUbicacion,
+      permisoConcedido: fondo.status === 'granted',
+      sePuedePedir: fondo.canAskAgain,
+      yaOfrecido,
+    });
+    if (!ofrecer) return;
+    // Se apunta antes de preguntar: se conteste lo que se conteste, no se vuelve a ofrecer.
+    await AsyncStorage.setItem(STORAGE_PERMISO_WIDGET_OFRECIDO, String(Date.now()));
+    if (await preguntar(textosDePlataforma(Platform.OS).explicacionWidget)) {
+      await pedirPermisoUbicacionSiempre({ yaExplicado: true });
+    }
+  } catch {
+    // Sin esto el widget sigue funcionando, con el sitio donde se abrió la app.
+  } finally {
+    ofreciendo = false;
   }
 }
 
