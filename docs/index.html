@@ -35,7 +35,7 @@
 <body>
   <main>
     <h1>EasyWeather: ayuda y privacidad</h1>
-    <p class="updated">Última actualización: 15 de diciembre de 2026</p>
+    <p class="updated">Última actualización: 17 de diciembre de 2026</p>
 
     <nav aria-label="Secciones de esta página">
       <p>
@@ -79,9 +79,10 @@
         <strong>Widget de la pantalla de inicio.</strong> Si añades el widget, este pide a
         nuestro servidor el tiempo del lugar que muestra, también con la app cerrada. En esa
         consulta viajan las coordenadas y el nombre del lugar, que tampoco se guardan. Si has
-        concedido el permiso de ubicación <strong>«Siempre»</strong>, la app sigue en segundo
-        plano tus cambios de zona, con el servicio de iOS de cambios significativos, que no usa
-        el GPS, para que el widget de «Mi ubicación» diga el tiempo del sitio donde estás. Si
+        concedido el permiso de ubicación en segundo plano (<strong>«Siempre»</strong> en
+        iPhone, <strong>«Permitir todo el tiempo»</strong> en Android), la app sigue tus cambios
+        de zona sin usar el GPS, para que el widget de «Mi ubicación» diga el tiempo del sitio
+        donde estás. Si
         no tienes ningún aviso activo, esa ubicación se queda en tu dispositivo: solo la usa el
         widget.
       </li>
@@ -96,7 +97,7 @@
     </ul>
 
     <h2>Avisos (opcional)</h2>
-    <p>La app incluye cuatro tipos de aviso, todos opcionales y desactivados por defecto:</p>
+    <p>La app incluye tres tipos de aviso, todos opcionales y desactivados por defecto:</p>
     <ul>
       <li>
         <strong>Aviso de temperatura</strong>: te notifica cuando la temperatura de tu
@@ -129,10 +130,11 @@
         Las <strong>coordenadas</strong> y el <strong>nombre</strong> de tu ubicación actual
         (por ejemplo, la ciudad) y tu <strong>zona horaria</strong> (para enviarte el aviso a
         tu hora local, del sitio donde estás y pudiendo nombrarlo en la notificación). El
-        nombre lo resuelve tu propio iPhone a partir de las coordenadas. Para que los avisos
-        te sigan cuando te desplazas, la app puede actualizar esos datos <strong>en segundo
-        plano</strong> cuando cambias de zona; por eso, al activar un aviso, iOS te pedirá el
-        permiso de ubicación <strong>«Siempre»</strong>. Si no lo concedes, los avisos
+        nombre lo obtiene tu teléfono a partir de las coordenadas, con el servicio de mapas del
+        sistema. Para que los avisos te sigan cuando te desplazas, la app puede actualizar esos
+        datos <strong>en segundo plano</strong> cuando cambias de zona; por eso, al activar un
+        aviso, el teléfono te pedirá el permiso de ubicación en segundo plano. Si no lo
+        concedes, los avisos
         seguirán funcionando pero usarán tu última ubicación conocida.
       </li>
       <li>
@@ -172,8 +174,14 @@
         de tu dispositivo salen hacia AEMET.
       </li>
       <li>
-        <strong>Expo y Apple</strong>: entregan las notificaciones push de los avisos a tu
-        iPhone.
+        <strong>Expo</strong>: entrega las notificaciones de los avisos, junto con Apple en
+        iPhone y Google en Android, y las actualizaciones de la app. Al buscar actualizaciones,
+        la app le envía la versión instalada y un identificador aleatorio de la instalación,
+        que no revela tu identidad.
+      </li>
+      <li>
+        <strong>Apple y Google</strong>: el servicio de mapas del sistema convierte las
+        coordenadas en el nombre del sitio (barrio o ciudad).
       </li>
     </ul>
 
@@ -201,14 +209,15 @@
     <h2 id="soporte">Soporte</h2>
     <p>
       Si algo no funciona, si echas en falta una función o si quieres contar cómo se
-      comporta la app con VoiceOver, escríbeme al correo de abajo. Contesto yo, no hay
+      comporta la app con VoiceOver o TalkBack, escríbeme al correo de abajo. Contesto yo, no hay
       formulario ni número de ticket.
     </p>
     <p>
       Para que un problema se pueda arreglar, ayuda mucho incluir tres cosas: <strong>qué
       esperabas que pasara</strong>, <strong>qué pasó en su lugar</strong> y <strong>el
-      modelo de iPhone y la versión de iOS</strong> (están en Ajustes, General,
-      Información). Si usas VoiceOver o una línea braille, dilo también: casi todo lo que
+      modelo de teléfono y la versión del sistema</strong> (en iPhone, en Ajustes, General,
+      Información; en Android, en Ajustes, Información del teléfono). Si usas un lector de
+      pantalla o una línea braille, dilo también: casi todo lo que
       se arregla en esta app sale de ahí.
     </p>
     <p>
