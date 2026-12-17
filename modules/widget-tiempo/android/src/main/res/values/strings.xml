@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Lo que sale en la lista de widgets. Como en iOS, se dice lo que ocupa: quien no ve la vista
+       previa no tiene otra forma de saberlo (pedido por Jose para el de iOS, 2026-10-22). -->
+  <string name="widget_tiempo_nombre">El tiempo</string>
+  <string name="widget_tiempo_descripcion">La temperatura y otros datos de un lugar. Ocupa el sitio de cuatro iconos.</string>
+</resources>

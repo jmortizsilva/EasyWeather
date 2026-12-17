@@ -1,4 +1,5 @@
 import {
+  Platform,
   ActivityIndicator,
   Linking,
   Pressable,
@@ -14,6 +15,7 @@ import { AvisoEstacion, CURRENT_LOCATION_ID, PrevisionGuardada } from '../state/
 import { Paleta } from '../theme/colores';
 import { AvisosLugar, CurrentObservation, DayForecast, Place } from '../types';
 import { textoParaCompartir } from '../utils/compartir';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import { buildDayDetails, formatUpdatedAt } from '../utils/dayDetails';
 import { avisoSinDato, ofrecerEstacionSinMedicion } from '../utils/estaciones';
 import { describirObservacion } from '../utils/observacionTexto';
@@ -246,7 +248,7 @@ export function PaginaLugar({
               onPress={compartir}
               accessibilityRole="button"
               accessibilityLabel={`Compartir el tiempo de ${place.name}`}
-              accessibilityHint="Abre la hoja para compartir de iOS">
+              accessibilityHint={textosDePlataforma(Platform.OS).pistaCompartir}>
               <Text style={styles.buttonSecondaryText}>Compartir</Text>
             </Pressable>
           ) : null}

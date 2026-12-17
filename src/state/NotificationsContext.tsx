@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { anunciar } from '../accesibilidad/anuncios';
 import {
   AvisosOficialesAlert,
@@ -29,6 +29,7 @@ import {
   cancelAllNotifications,
   explainNotificationsBeforeAsking,
   hasNotificationPermission,
+  prepararCanalAndroid,
   requestNotificationPermission,
 } from '../utils/notifications';
 import {
@@ -44,6 +45,7 @@ import {
   leerUbicacionActual,
   pedirPermisoUbicacionSiempre,
 } from '../utils/ubicacionFondo';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import { ubicacionParaEnviar, UbicacionConNombre } from '../utils/ubicacionAvisos';
 import { vibrarConfirmacion, vibrarError } from '../utils/haptica';
 import { CURRENT_LOCATION_ID, usePlaces } from './PlacesContext';
@@ -187,6 +189,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       // Migracion: en versiones anteriores los resumenes eran notificaciones locales programadas.
       // Ahora los envia el servidor, asi que se limpian las que quedaran pendientes en iOS.
       await cancelAllNotifications();
+      // Antes de que pueda llegar nada: sin el canal, Android mete los avisos en «Miscellaneous».
+      await prepararCanalAndroid().catch(() => undefined);
       const stored = await AsyncStorage.getItem(STORAGE_NOTIFICATIONS);
       if (stored) {
         try {
@@ -328,8 +332,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (!(await canAskForNotificationPermission())) {
           Alert.alert(
             'Notificaciones bloqueadas',
-            'iOS tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes de iOS, ' +
-              'en EasyWeather, Notificaciones.',
+            textosDePlataforma(Platform.OS).notificacionesBloqueadas,
           );
           return false;
         }
@@ -343,10 +346,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       }
       // Ubicación en segundo plano: si se rechaza, no se bloquea (degrada a última conocida).
       if (!(await pedirPermisoUbicacionSiempre())) {
-        notify(
-          'Sin permiso de ubicación siempre, los avisos usarán tu última ubicación conocida.',
-          'error',
-        );
+        notify(textosDePlataforma(Platform.OS).avisoSinPermisoFondo, 'error');
       }
       return true;
     },
@@ -405,7 +405,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [ensurePermissionForActivation, persist],
   );
 
+  // Si falta el permiso, se pide antes de probar: sin él la prueba fallaba sin haber preguntado nada,
+  // porque el permiso solo se pedía al activar un aviso (lo notó Jose en Android el 2026-11-22).
   const testNotification = useCallback(async () => {
+    if (!(await hasNotificationPermission()) && (await canAskForNotificationPermission())) {
+      await requestNotificationPermission();
+    }
     const ok = await sendTestNotification();
     if (ok) {
       vibrarConfirmacion();

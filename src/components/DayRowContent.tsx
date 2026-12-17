@@ -9,6 +9,7 @@ import {
   valoresFilaDia,
 } from '../utils/dayDetails';
 import { numeroEs } from '../utils/text';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import { describeWeatherCode } from '../utils/weatherCodes';
 
 export interface DayRowProps {
@@ -17,7 +18,8 @@ export interface DayRowProps {
   onOpen: () => void;
 }
 
-export const DAY_ROW_HINT = 'Toca dos veces para abrir la ficha completa del día';
+/** La pista de VoiceOver de cada día. Vive con los demás textos por sistema. */
+export const DAY_ROW_HINT = textosDePlataforma('ios').pistaDia;
 
 // Lógica compartida por las dos variantes de la fila (la nativa de iOS y la del resto de
 // plataformas): qué dato del día se está verbalizando y las etiquetas que lee VoiceOver.

@@ -1,7 +1,7 @@
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import AdjustableButton from '../../modules/adjustable-button';
+import { textosDePlataforma } from '../utils/textosPlataforma';
 import {
-  DAY_ROW_HINT,
   DayRowContent,
   DayRowProps,
   dayRowStyles,
@@ -9,9 +9,10 @@ import {
   useDayRowDivider,
 } from './DayRowContent';
 
-// Variante de iOS: la vista nativa combina los rasgos "ajustable" y "botón", algo que React
-// Native no permite expresar desde JavaScript. Así VoiceOver anuncia que la fila se puede
-// pulsar sin perder el flick vertical para recorrer los datos del día.
+// Variante de iOS y Android, con la vista nativa de modules/adjustable-button. En iOS combina los
+// rasgos "ajustable" y "botón", algo que React Native no permite expresar desde JavaScript: así
+// VoiceOver anuncia que la fila se puede pulsar sin perder el flick vertical. En Android pone el
+// dato como estado del control, para que TalkBack lea solo el dato al cambiar y no el día cada vez.
 export default function DayRow({ day, isLast, onOpen }: DayRowProps) {
   const { info, label, value, valueOnIncrement, valueOnDecrement, next, previous } = useDayRow(day);
   const divisor = useDayRowDivider();
@@ -24,7 +25,7 @@ export default function DayRow({ day, isLast, onOpen }: DayRowProps) {
       // El valor tras el próximo flick, para que la vista nativa refresque la braille síncrona.
       valueOnIncrement={valueOnIncrement}
       valueOnDecrement={valueOnDecrement}
-      hint={DAY_ROW_HINT}
+      hint={textosDePlataforma(Platform.OS).pistaDia}
       onAccessibilityActivate={onOpen}
       onAccessibilityDecrement={next}
       onAccessibilityIncrement={previous}>

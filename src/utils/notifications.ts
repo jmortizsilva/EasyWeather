@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { textosDePlataforma } from './textosPlataforma';
 import { getForecast } from '../services/openMeteo';
 import { DayForecast, NotificationSettings, Place, SummaryAlert } from '../types';
 import { buildDayDetails } from './dayDetails';
@@ -16,6 +17,23 @@ function buildDailyBody(day: DayForecast, fields: string[]): string {
     .filter((line) => fields.includes(line.title))
     .map((line) => `${line.title}: ${line.spoken}`);
   return [info.label, ...details].join('. ');
+}
+
+/**
+ * El canal de Android por el que llegan los avisos, con un nombre en español.
+ *
+ * Expo manda las notificaciones al canal `default`, y si la app no lo ha creado, expo-notifications
+ * las mete en uno de reserva que se llama «Miscellaneous» (BaseNotificationBuilder.kt): es lo que
+ * salía en los ajustes de notificaciones del Pixel el 2026-11-22. Importancia alta para que suene
+ * y se vea arriba, y visible con el teléfono bloqueado: un aviso del tiempo no tiene nada privado.
+ */
+export async function prepararCanalAndroid(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('default', {
+    name: 'Avisos',
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
@@ -44,7 +62,7 @@ export function explainNotificationsBeforeAsking(): Promise<boolean> {
         '(también en segundo plano).\n\n' +
         'Los avisos los prepara un servidor con tu ubicación y tus preferencias; puedes ver qué ' +
         'datos guarda en la política de privacidad.\n\n' +
-        'A continuación iOS te preguntará por esos permisos.',
+        textosDePlataforma(Platform.OS).quienPregunta,
       [
         { text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continuar', onPress: () => resolve(true) },
