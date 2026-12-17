@@ -32,4 +32,6 @@ android {
 
 dependencies {
   implementation 'androidx.glance:glance-appwidget:1.1.1'
+  // La misma que trae expo-location, para no meter dos versiones de los servicios de Google.
+  implementation 'com.google.android.gms:play-services-location:21.0.1'
 }

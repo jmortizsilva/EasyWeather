@@ -30,8 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // El widget de Android, en tamaño pequeño y con el primer lugar de la lista: la ubicación actual si
-// la hay. Es la primera fase (docs/PROPUESTA-WIDGET.md); elegir el lugar y los datos, el tamaño
-// mediano y seguir la ubicación con la app cerrada vienen después, como en iOS.
+// la hay, que sigue al teléfono con la app cerrada (Ubicacion.kt). Elegir el lugar y los datos y el
+// tamaño mediano vienen después, como en iOS.
 
 /** Los colores del widget de iOS (targets/widget/Assets.xcassets), claro y oscuro. */
 private val FONDO = ColorProvider(day = Color(0xFFF2F5FA), night = Color(0xFF0D1A2B))
@@ -46,14 +46,19 @@ class WidgetTiempo : GlanceAppWidget() {
     val datos = Almacen.leer(context)
     var lugar = datos?.lugares?.firstOrNull()
     // Lo que dejó la app puede ser de ayer si no se ha abierto: se pide el lugar al servidor y se
-    // usa si es más reciente. Si no contesta, se queda lo de la app, con su hora: viejo, pero dicho.
+    // usa si es más reciente. Si es la ubicación actual y el teléfono se ha movido, se pide el sitio
+    // nuevo, y se usa aunque lo de la app sea más reciente, porque es de otro sitio. Si el servidor
+    // no contesta, se queda lo de la app, con su nombre y su hora: viejo, pero dicho. Como en iOS.
     val servidor = datos?.servidor
+    val ahora = System.currentTimeMillis()
     if (lugar != null && servidor != null) {
       val actual = lugar
-      val fresco = withContext(Dispatchers.IO) { pedirAlServidor(actual, servidor) }
-      if (fresco != null && (fresco.actualizadoEn ?: 0) > (actual.actualizadoEn ?: 0)) lugar = fresco
+      val movido = ubicacionAlDia(context, actual, ahora)
+      val fresco = withContext(Dispatchers.IO) { pedirAlServidor(movido ?: actual, servidor) }
+      if (fresco != null && (movido != null || (fresco.actualizadoEn ?: 0) > (actual.actualizadoEn ?: 0))) {
+        lugar = fresco
+      }
     }
-    val ahora = System.currentTimeMillis()
     provideContent { Vista(context, datos != null, lugar, ahora) }
   }
 }

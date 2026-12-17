@@ -69,10 +69,28 @@ fun datosDeJson(texto: String): DatosWidget? =
     null
   }
 
-/** Dónde lo guarda la app y lo lee el widget. Es el mismo proceso, así que basta con esto. */
+/**
+ * La última posición que dejó el seguidor de ubicación al moverte, con la app cerrada
+ * (modules/ubicacion-significativa, `avisarAlWidget`). Mismo formato que en iOS.
+ */
+data class UbicacionGuardada(val lat: Double, val lon: Double, val nombre: String?, val en: Long)
+
+fun ubicacionDeJson(texto: String): UbicacionGuardada? =
+  try {
+    val o = JSONObject(texto)
+    UbicacionGuardada(o.getDouble("lat"), o.getDouble("lon"), o.textoODefecto("nombre"), o.getLong("en"))
+  } catch (_: Exception) {
+    null
+  }
+
+/**
+ * Dónde lo guarda la app y lo lee el widget. Es el mismo proceso, así que basta con esto. El
+ * seguidor de ubicación escribe aquí también: si cambian estos nombres, hay que cambiarlos allí.
+ */
 object Almacen {
   private const val AJUSTES = "widget_tiempo"
   private const val CLAVE = "datosWidget"
+  private const val CLAVE_UBICACION = "ubicacionWidget"
 
   fun guardar(contexto: Context, json: String) {
     contexto.getSharedPreferences(AJUSTES, Context.MODE_PRIVATE).edit().putString(CLAVE, json).apply()
@@ -80,6 +98,11 @@ object Almacen {
 
   fun leer(contexto: Context): DatosWidget? =
     contexto.getSharedPreferences(AJUSTES, Context.MODE_PRIVATE).getString(CLAVE, null)?.let(::datosDeJson)
+
+  fun leerUbicacion(contexto: Context): UbicacionGuardada? =
+    contexto.getSharedPreferences(AJUSTES, Context.MODE_PRIVATE)
+      .getString(CLAVE_UBICACION, null)
+      ?.let(::ubicacionDeJson)
 }
 
 /**

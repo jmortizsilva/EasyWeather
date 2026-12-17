@@ -31,7 +31,7 @@ export default function PublicadorWidget() {
   // El seguimiento que avisa al widget al moverte: al abrir y al volver a la app, por si el
   // permiso de ubicación ha cambiado mientras tanto.
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
     void sincronizarSeguimientoWidget();
     const suscripcion = AppState.addEventListener('change', (estado) => {
       if (estado === 'active') void sincronizarSeguimientoWidget();

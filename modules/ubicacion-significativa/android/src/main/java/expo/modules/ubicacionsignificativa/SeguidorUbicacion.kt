@@ -2,6 +2,8 @@ package expo.modules.ubicacionsignificativa
 
 import android.Manifest
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,6 +34,9 @@ import org.json.JSONObject
  * vuelve a hacer. Y también al forzar la detención de la app, hasta que se vuelve a abrir.
  *
  * El reporte se hace aquí, en Kotlin, como en iOS: con la app cerrada no hay JavaScript.
+ *
+ * Sirve a dos: al servidor, si hay avisos (`empezar`), y al widget de «Mi ubicación», si hay permiso
+ * «Permitir todo el tiempo» (`paraElWidget`). Lo del widget no sale del teléfono.
  */
 object SeguidorUbicacion {
   private const val AJUSTES = "tiempo.seguimiento"
@@ -43,7 +48,19 @@ object SeguidorUbicacion {
     const val TOKEN = "token"
     const val ULTIMA_LAT = "ultimaLat"
     const val ULTIMA_LON = "ultimaLon"
+    const val PARA_WIDGET = "paraWidget"
   }
+
+  /**
+   * Donde lee el widget (modules/widget-tiempo, `Almacen`). Son dos módulos sin dependencia entre
+   * ellos, así que el contrato son estos nombres: si cambian allí, cambian aquí.
+   */
+  private const val AJUSTES_WIDGET = "widget_tiempo"
+  private const val CLAVE_UBICACION_WIDGET = "ubicacionWidget"
+  private const val RECEPTOR_WIDGET = "expo.modules.widgettiempo.ReceptorWidgetTiempo"
+
+  /** Menos que esto no cambia ni el tiempo ni el barrio que enseña el widget. Como en iOS. */
+  private const val METROS_WIDGET = 500f
 
   /**
    * Distancia mínima para volver a molestar al servidor: la misma que en iOS y que
@@ -78,6 +95,7 @@ object SeguidorUbicacion {
     pedirUbicaciones(contexto)
   }
 
+  /** Deja de reportar al servidor. Las ubicaciones siguen llegando si el widget las necesita. */
   fun parar(contexto: Context) {
     ajustes(contexto)
       .edit()
@@ -85,8 +103,31 @@ object SeguidorUbicacion {
       .remove(Clave.ULTIMA_LAT)
       .remove(Clave.ULTIMA_LON)
       .apply()
-    LocationServices.getFusedLocationProviderClient(contexto)
-      .removeLocationUpdates(destino(contexto))
+    seguirOApagar(contexto)
+  }
+
+  /** Para el widget, con o sin avisos. Lo enciende la app si hay permiso «Permitir todo el tiempo». */
+  fun paraElWidget(contexto: Context, encendido: Boolean) {
+    ajustes(contexto).edit().putBoolean(Clave.PARA_WIDGET, encendido).apply()
+    if (!encendido) {
+      contexto.getSharedPreferences(AJUSTES_WIDGET, Context.MODE_PRIVATE)
+        .edit()
+        .remove(CLAVE_UBICACION_WIDGET)
+        .apply()
+    }
+    seguirOApagar(contexto)
+  }
+
+  private fun paraWidget(contexto: Context) = ajustes(contexto).getBoolean(Clave.PARA_WIDGET, false)
+
+  /** Pide de nuevo (cambia la distancia según a quién se sirve) o deja de pedir si nadie lo usa. */
+  private fun seguirOApagar(contexto: Context) {
+    if (estaActivo(contexto) || paraWidget(contexto)) {
+      pedirUbicaciones(contexto)
+    } else {
+      LocationServices.getFusedLocationProviderClient(contexto)
+        .removeLocationUpdates(destino(contexto))
+    }
   }
 
   /** Si se reporta al servidor (hay avisos). Es lo que enseña la app en «Estado de la ubicación». */
@@ -94,7 +135,7 @@ object SeguidorUbicacion {
 
   /** Tras reiniciar el teléfono o actualizar la app, si estaba encendido. */
   fun rearmarSiTocaba(contexto: Context) {
-    if (estaActivo(contexto)) pedirUbicaciones(contexto)
+    if (estaActivo(contexto) || paraWidget(contexto)) pedirUbicaciones(contexto)
   }
 
   private fun tienePermiso(contexto: Context): Boolean {
@@ -112,9 +153,12 @@ object SeguidorUbicacion {
 
   private fun pedirUbicaciones(contexto: Context) {
     if (!tienePermiso(contexto)) return
+    // El widget cambia de barrio antes de que cambie el tiempo del aviso: con él, la distancia menor.
+    // Al servidor se sigue reportando solo cada 1,5 km (`debeReportar`).
+    val metros = if (paraWidget(contexto)) METROS_WIDGET else METROS_MINIMOS
     val peticion =
       LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, INTERVALO_MS)
-        .setMinUpdateDistanceMeters(METROS_MINIMOS)
+        .setMinUpdateDistanceMeters(metros)
         .build()
     try {
       // Con el mismo PendingIntent, una petición nueva sustituye a la anterior: llamarlo cada vez
@@ -147,11 +191,52 @@ object SeguidorUbicacion {
     return sitio.distanceTo(anterior) >= METROS_MINIMOS
   }
 
+  fun debeAvisarAlWidget(contexto: Context, sitio: Location): Boolean {
+    if (!paraWidget(contexto)) return false
+    val texto =
+      contexto.getSharedPreferences(AJUSTES_WIDGET, Context.MODE_PRIVATE)
+        .getString(CLAVE_UBICACION_WIDGET, null) ?: return true
+    return try {
+      val o = JSONObject(texto)
+      val anterior =
+        Location("").apply {
+          latitude = o.getDouble("lat")
+          longitude = o.getDouble("lon")
+        }
+      sitio.distanceTo(anterior) >= METROS_WIDGET
+    } catch (_: Exception) {
+      true
+    }
+  }
+
+  /**
+   * Deja la posición donde la lee el widget y le pide que se redibuje ya, sin esperar a su refresco de
+   * media hora. El mismo formato que en iOS: lat, lon, nombre y la fecha en milisegundos.
+   */
+  fun avisarAlWidget(contexto: Context, sitio: Location, nombre: String?) {
+    val ubicacion =
+      JSONObject().put("lat", sitio.latitude).put("lon", sitio.longitude).put("en", sitio.time)
+    if (nombre != null) ubicacion.put("nombre", nombre)
+    contexto.getSharedPreferences(AJUSTES_WIDGET, Context.MODE_PRIVATE)
+      .edit()
+      .putString(CLAVE_UBICACION_WIDGET, ubicacion.toString())
+      .apply()
+
+    val receptor = ComponentName(contexto, RECEPTOR_WIDGET)
+    val ids = AppWidgetManager.getInstance(contexto).getAppWidgetIds(receptor)
+    if (ids.isEmpty()) return // No hay ningún widget puesto: la posición queda para cuando lo haya.
+    contexto.sendBroadcast(
+      Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+        .setComponent(receptor)
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+    )
+  }
+
   /**
    * Avisa al servidor, en un hilo aparte (no en el principal: hay red). Si algo falla no se anota
    * nada, y el próximo cambio volverá a intentarlo con la ubicación de entonces.
    */
-  fun reportar(contexto: Context, sitio: Location) {
+  fun reportar(contexto: Context, sitio: Location, nombre: String?) {
     val a = ajustes(contexto)
     val url = a.getString(Clave.URL, null) ?: return // Todavía no se ha abierto la app para configurarlo.
     val appKey = a.getString(Clave.APP_KEY, null) ?: return
@@ -159,7 +244,6 @@ object SeguidorUbicacion {
 
     // Sin nombre se envía igual: el servidor titula entonces «en tu ubicación», que es impreciso
     // pero cierto. Peor sería arrastrar el nombre de la ciudad anterior.
-    val nombre = nombreDelSitio(contexto, sitio)
     val cuerpo =
       JSONObject()
         .put("token", token)
@@ -198,7 +282,7 @@ object SeguidorUbicacion {
    * El geocodificador de Android no tiene tiempo límite, así que se le espera en otro hilo y como
    * mucho `ESPERA_NOMBRE_MS`.
    */
-  private fun nombreDelSitio(contexto: Context, sitio: Location): String? {
+  fun nombreDelSitio(contexto: Context, sitio: Location): String? {
     if (!Geocoder.isPresent()) return null
     var direccion: Address? = null
     val hilo = Thread {

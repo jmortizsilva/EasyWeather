@@ -22,9 +22,10 @@ class UbicacionSignificativaModule : Module() {
 
     AsyncFunction("parar") { SeguidorUbicacion.parar(contexto) }
 
-    // En iOS enciende el seguimiento para el widget de «Mi ubicación». En Android todavía no hay
-    // widget, así que no hay nada que seguir para él.
-    AsyncFunction("paraElWidget") { _: Boolean -> }
+    // El seguimiento para el widget de «Mi ubicación», con o sin avisos.
+    AsyncFunction("paraElWidget") { encendido: Boolean ->
+      SeguidorUbicacion.paraElWidget(contexto, encendido)
+    }
 
     AsyncFunction("estaActivo") { SeguidorUbicacion.estaActivo(contexto) }
   }

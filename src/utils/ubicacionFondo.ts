@@ -171,7 +171,7 @@ export async function iniciarSeguimientoUbicacion(): Promise<void> {
 
 /**
  * El seguimiento para el widget: encendido si hay permiso «Siempre», aunque no haya avisos (sin
- * ese permiso iOS no despierta a la app al moverte). Se llama al abrir la app y al volver a ella,
+ * ese permiso ni iOS ni Android despiertan a la app al moverte). Se llama al abrir la app y al volver a ella,
  * así que si se quita el permiso, se apaga en la siguiente apertura.
  */
 export async function sincronizarSeguimientoWidget(): Promise<void> {
