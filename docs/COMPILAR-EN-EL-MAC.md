@@ -321,3 +321,19 @@ actualizaciones por aire siguen llegando igual a la build nueva y a la de la Sto
 | Claves de la API | `~/.appstoreconnect/private_keys/` |
 | iPhone | aparece en `xcrun devicectl list devices`, emparejado y accesible por red |
 | Acceso al VPS | alias `vps` en `~/.ssh/config`, clave `~/.ssh/vps` |
+
+## El emulador de Android y adb (2026-12-18)
+
+Para las capturas de Google Play hay un emulador creado, `capturas` (Pixel 7, Android 15 con Google
+Play), en `~/Library/Android/sdk`. Se arranca sin ventana con
+`~/Library/Android/sdk/emulator/emulator -avd capturas -no-window -no-audio`.
+
+**El `adb` 37.0.1 del SDK se cae en macOS 27** nada más arrancar el servidor: `usb_osx.cpp: Unable to
+create an interface plug-in` y un `abort` (código 134). Lo que se ve es `daemon not running` en cada
+orden y el emulador siempre `offline`. `ADB_LIBUSB=1` no lo arregla. **El de platform-tools 35.0.2
+sí funciona**: se descarga de `dl.google.com/android/repository/platform-tools_r35.0.2-darwin.zip` a
+una carpeta temporal y se arranca con `adb nodaemon server` en segundo plano. Si una versión nueva
+de platform-tools lo arregla, esta nota sobra.
+
+Google Play no admite capturas cuyo lado largo pase del doble del corto. Las del Pixel 7 miden
+1080×2400 y se recortan a 1080×2160 quitando la barra de estado y la raya de gestos.
