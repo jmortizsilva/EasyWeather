@@ -14,6 +14,8 @@ interface ModuloNativo {
   parar(): Promise<void>;
   paraElWidget(encendido: boolean): Promise<void>;
   estaActivo(): Promise<boolean>;
+  /** Solo en Android: el iOS no lo tiene, y por eso es opcional. */
+  nombreOpcionSiempre?(): string | null;
 }
 
 const nativo = requireOptionalNativeModule<ModuloNativo>('UbicacionSignificativa');
@@ -56,4 +58,18 @@ export async function seguimientoParaWidget(encendido: boolean): Promise<void> {
 /** Si el seguimiento esta encendido de verdad, para poder enseñarlo en vez de suponerlo. */
 export async function seguimientoActivo(): Promise<boolean> {
   return (await nativo?.estaActivo()) ?? false;
+}
+
+/**
+ * Cómo llama este teléfono Android a la opción de ubicación en segundo plano, o `undefined` si no
+ * lo dice (Android 10, iOS, o una build sin el módulo). Los textos que mandan a elegirla usan este
+ * nombre: con uno fijo, en un Pixel con Android 15 se pedía «Permitir todo el tiempo» y la opción
+ * se llama «Permitir siempre».
+ */
+export function nombreOpcionSiempre(): string | undefined {
+  try {
+    return nativo?.nombreOpcionSiempre?.() || undefined;
+  } catch {
+    return undefined;
+  }
 }

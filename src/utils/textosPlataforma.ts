@@ -70,33 +70,45 @@ const IOS: TextosPlataforma = {
   },
 };
 
+/**
+ * Cómo se llama la opción si el teléfono no lo dice: solo pasa en Android 10, que no tiene forma
+ * de preguntarlo y la llamaba así.
+ */
+export const OPCION_SIEMPRE_POR_DEFECTO = 'Permitir todo el tiempo';
+
 // La ruta de Ajustes es la de un Pixel; en otras marcas cambia algo, pero «Aplicaciones» y
-// «Permisos» suelen estar. «Permitir todo el tiempo» es como lo llama Android en español.
-const ANDROID: TextosPlataforma = {
+// «Permisos» suelen estar. El nombre de la opción lo da el teléfono (`nombreOpcionSiempre`):
+// cambia con la versión y la marca, y uno fijo mandaba a buscar una opción que no estaba.
+const android = (opcion: string): TextosPlataforma => ({
   pistaCompartir: 'Abre las opciones para compartir',
-  sinPermisoFondo:
-    'Sin el permiso de ubicación «Permitir todo el tiempo», los avisos usarán la última ubicación conocida. Puedes concederlo en Ajustes, Aplicaciones, EasyWeather, Permisos, Ubicación.',
+  sinPermisoFondo: `Sin el permiso de ubicación «${opcion}», los avisos usarán la última ubicación conocida. Puedes concederlo en Ajustes, Aplicaciones, EasyWeather, Permisos, Ubicación.`,
   quienPregunta: 'A continuación Android te preguntará por esos permisos.',
   notificacionesBloqueadas:
     'Android tiene bloqueadas las notificaciones de EasyWeather. Puedes permitirlas en Ajustes, Aplicaciones, EasyWeather, Notificaciones.',
-  avisoSinPermisoFondo:
-    'Sin permiso de ubicación todo el tiempo, los avisos usarán tu última ubicación conocida.',
+  avisoSinPermisoFondo: `Sin el permiso de ubicación «${opcion}», los avisos usarán tu última ubicación conocida.`,
   pistaDia: 'abrir la ficha completa del día',
   rolDia: 'botón ajustable',
   explicacionFondo: {
     titulo: 'Ubicación en segundo plano',
     texto:
       'EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando, para que los avisos de temperatura, los avisos oficiales y el resumen te lleguen del sitio donde estás. La ubicación se envía al servidor de los avisos solo mientras tengas algún aviso activado, y no se comparte con nadie más. El widget de Mi ubicación también la usa, sin que salga del teléfono.\n\n' +
-      'En la pantalla siguiente, elige «Permitir todo el tiempo».',
+      `En la pantalla siguiente, elige «${opcion}».`,
   },
   explicacionWidget: {
     titulo: 'El widget y tu ubicación',
     texto:
       'Para que el widget de Mi ubicación cambie de sitio cuando te mueves, EasyWeather recoge tu ubicación aunque la app esté cerrada o no la estés usando. Para el widget, la ubicación no sale del teléfono.\n\n' +
-      'En la pantalla siguiente, elige «Permitir todo el tiempo».',
+      `En la pantalla siguiente, elige «${opcion}».`,
   },
-};
+});
 
-export function textosDePlataforma(plataforma: string): TextosPlataforma {
-  return plataforma === 'android' ? ANDROID : IOS;
+/**
+ * @param opcionSiempre en Android, cómo llama el teléfono a la opción de ubicación en segundo
+ *   plano. En iOS no se usa.
+ */
+export function textosDePlataforma(
+  plataforma: string,
+  opcionSiempre: string = OPCION_SIEMPRE_POR_DEFECTO,
+): TextosPlataforma {
+  return plataforma === 'android' ? android(opcionSiempre) : IOS;
 }

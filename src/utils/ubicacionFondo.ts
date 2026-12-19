@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import {
   empezarSeguimiento,
   hayModuloDeUbicacion,
+  nombreOpcionSiempre,
   pararSeguimiento,
   seguimientoParaWidget,
 } from '../../modules/ubicacion-significativa';
@@ -120,7 +121,7 @@ export async function pedirPermisoUbicacionSiempre(
   }
   // En Android, antes del permiso va la explicación que exige Google Play. Sin pulsar «Continuar»
   // no se pide nada: cerrarla no cuenta como aceptar.
-  const explicacion = textosDePlataforma(Platform.OS).explicacionFondo;
+  const explicacion = textosDePlataforma(Platform.OS, nombreOpcionSiempre()).explicacionFondo;
   if (
     explicacion &&
     !opciones.yaExplicado &&
@@ -218,7 +219,7 @@ export async function ofrecerPermisoPorWidget(hayWidgetDeUbicacion: boolean): Pr
     if (!ofrecer) return;
     // Se apunta antes de preguntar: se conteste lo que se conteste, no se vuelve a ofrecer.
     await AsyncStorage.setItem(STORAGE_PERMISO_WIDGET_OFRECIDO, String(Date.now()));
-    if (await preguntar(textosDePlataforma(Platform.OS).explicacionWidget)) {
+    if (await preguntar(textosDePlataforma(Platform.OS, nombreOpcionSiempre()).explicacionWidget)) {
       await pedirPermisoUbicacionSiempre({ yaExplicado: true });
     }
   } catch {

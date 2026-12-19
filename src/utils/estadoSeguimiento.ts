@@ -28,12 +28,13 @@ export interface EstadoSeguimiento {
 export function textoSeguimiento(
   estado: EstadoSeguimiento,
   plataforma: Plataforma = 'ios',
+  opcionSiempre?: string,
 ): string | undefined {
   if (!estado.algunAvisoActivo) {
     return undefined;
   }
   if (!estado.permisoSiempre) {
-    return textosDePlataforma(plataforma).sinPermisoFondo;
+    return textosDePlataforma(plataforma, opcionSiempre).sinPermisoFondo;
   }
   // Estos dos se decian igual, y costo una tarde: con el mismo texto no habia forma de saber si a
   // un telefono le faltaba la version nueva o si el seguimiento no habia llegado a arrancar. Son

@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
+import { nombreOpcionSiempre } from '../../modules/ubicacion-significativa';
 import { anunciar } from '../accesibilidad/anuncios';
 import {
   AvisosOficialesAlert,
@@ -346,7 +347,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       }
       // Ubicación en segundo plano: si se rechaza, no se bloquea (degrada a última conocida).
       if (!(await pedirPermisoUbicacionSiempre())) {
-        notify(textosDePlataforma(Platform.OS).avisoSinPermisoFondo, 'error');
+        notify(
+          textosDePlataforma(Platform.OS, nombreOpcionSiempre()).avisoSinPermisoFondo,
+          'error',
+        );
       }
       return true;
     },

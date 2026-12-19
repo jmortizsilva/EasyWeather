@@ -57,6 +57,31 @@ describe('los textos de cada sistema', () => {
     expect(textosDePlataforma('android').pistaControlLugares).toBeUndefined();
   });
 
+  // En un Pixel con Android 15 la opción se llama «Permitir siempre», y se mandaba a elegir
+  // «Permitir todo el tiempo», que no estaba (2026-12-19). El nombre lo da el teléfono.
+  it('en Android, los textos del permiso nombran la opción como la llama el teléfono', () => {
+    const t = textosDePlataforma('android', 'Permitir siempre');
+    for (const texto of [
+      t.sinPermisoFondo,
+      t.avisoSinPermisoFondo,
+      t.explicacionFondo!.texto,
+      t.explicacionWidget.texto,
+    ]) {
+      expect(texto).toContain('«Permitir siempre»');
+      expect(texto).not.toContain('todo el tiempo');
+    }
+  });
+
+  it('si el teléfono no dice el nombre (Android 10), se usa el que tenía allí', () => {
+    expect(textosDePlataforma('android').avisoSinPermisoFondo).toBe(
+      'Sin el permiso de ubicación «Permitir todo el tiempo», los avisos usarán tu última ubicación conocida.',
+    );
+  });
+
+  it('en iOS el nombre del teléfono no cambia nada', () => {
+    expect(textosDePlataforma('ios', 'Permitir siempre')).toEqual(textosDePlataforma('ios'));
+  });
+
   it('en iOS se quedan como estaban', () => {
     expect(textosDePlataforma('ios').pistaDia).toBe(
       'Toca dos veces para abrir la ficha completa del día',
@@ -76,5 +101,6 @@ describe('los textos de cada sistema', () => {
     };
     expect(textoSeguimiento(estado)).toContain('Ajustes de iOS');
     expect(textoSeguimiento(estado, 'android')).toContain('Ajustes, Aplicaciones, EasyWeather');
+    expect(textoSeguimiento(estado, 'android', 'Permitir siempre')).toContain('«Permitir siempre»');
   });
 });

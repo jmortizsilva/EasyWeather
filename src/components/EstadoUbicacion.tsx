@@ -1,7 +1,11 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, Text, TextStyle, StyleProp } from 'react-native';
-import { hayModuloDeUbicacion, seguimientoActivo } from '../../modules/ubicacion-significativa';
+import {
+  hayModuloDeUbicacion,
+  nombreOpcionSiempre,
+  seguimientoActivo,
+} from '../../modules/ubicacion-significativa';
 import { useNotifications } from '../state/NotificationsContext';
 import { textoSeguimiento } from '../utils/estadoSeguimiento';
 
@@ -42,6 +46,7 @@ export default function EstadoUbicacion({
           textoSeguimiento(
             { hayModulo: hayModuloDeUbicacion, permisoSiempre, activo, algunAvisoActivo },
             Platform.OS === 'android' ? 'android' : 'ios',
+            nombreOpcionSiempre(),
           ),
         );
       }

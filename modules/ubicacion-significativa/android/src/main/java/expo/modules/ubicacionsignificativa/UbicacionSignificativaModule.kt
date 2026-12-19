@@ -1,6 +1,7 @@
 package expo.modules.ubicacionsignificativa
 
 import android.content.Context
+import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -28,5 +29,15 @@ class UbicacionSignificativaModule : Module() {
     }
 
     AsyncFunction("estaActivo") { SeguidorUbicacion.estaActivo(contexto) }
+
+    // Cómo se llama en este teléfono la opción de ubicación en segundo plano: «Permitir siempre»
+    // en un Pixel con Android 15, otra cosa en otras marcas o versiones. Existe desde Android 11.
+    Function("nombreOpcionSiempre") {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        contexto.packageManager.backgroundPermissionOptionLabel.toString()
+      } else {
+        null
+      }
+    }
   }
 }
