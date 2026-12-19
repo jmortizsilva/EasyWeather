@@ -337,3 +337,30 @@ de platform-tools lo arregla, esta nota sobra.
 
 Google Play no admite capturas cuyo lado largo pase del doble del corto. Las del Pixel 7 miden
 1080×2400 y se recortan a 1080×2160 quitando la barra de estado y la raya de gestos.
+
+## Compilar Android en el Mac, sin gastar compilaciones de EAS (2026-12-19)
+
+`eas build --local` hace en el Mac la misma compilación que EAS en la nube y no cuenta para el
+límite del plan gratuito. Sigue tirando de la cuenta de Expo para la clave de firma, el versionCode
+y las variables del entorno `production` (la `EXPO_PUBLIC_APP_KEY` la carga sola: lo dice al
+empezar). Probado con el perfil `produccion-apk`: salió el APK con versionCode 3, firmado con el
+mismo certificado que las compilaciones de la nube, con la clave de la app dentro del bundle y con
+los recursos de Firebase.
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export PATH=$JAVA_HOME/bin:$PATH
+export GOOGLE_SERVICES_JSON=$PWD/google-services.json
+npx eas-cli build --local --platform android --profile production --output /tmp/easyweather.aab
+```
+
+- **Java**: el JDK 17 de Homebrew (`brew install openjdk@17`). Es *keg-only*: no se enlaza solo y
+  por eso va el `JAVA_HOME`. No hace falta Android Studio.
+- **`GOOGLE_SERVICES_JSON` es obligatorio.** La compilación local trabaja sobre una copia de lo que
+  hay en git, y `google-services.json` está en `.gitignore`, así que sin la variable falla el
+  prebuild con «Cannot copy google-services.json». En la nube llega por la variable de tipo fichero
+  de EAS, que la compilación local no descarga.
+- Tarda unos cinco minutos; Gradle, menos de tres.
+- `expo doctor` avisa de versiones de parche atrasadas (expo 57.0.27 frente a 57.0.34, y otros
+  paquetes `expo-*`). No para la compilación.
