@@ -39,6 +39,9 @@ public class AdjustableButtonModule: Module {
         view.valueOnDecrement = value
       }
 
+      // Solo es de Android (el nombre del rol para TalkBack). VoiceOver ya dice ajustable y botón.
+      Prop("rol") { (_: AdjustableButtonView, _: String?) in }
+
       Prop("hint") { (view: AdjustableButtonView, hint: String) in
         view.accessibilityHint = hint
       }

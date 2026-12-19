@@ -115,3 +115,10 @@ Queda por decidir si se publica tal cual o adjuntando la lista completa de los 4
 Quedan desplegados el **Worker de Cloudflare** y su base D1 vacía, de antes de la migración al
 servidor propio. **No envían nada** —comprobado el 2026-08-16 mirando los avisos que llegan al
 móvil, que es la única prueba que vale—, así que borrarlos es limpieza y no riesgo.
+
+## Personalizar la previsión por horas
+
+Lo pidió un probador de Android el 2026-12-19: elegir qué datos salen en cada hora y en qué orden
+(por ejemplo, la lluvia primero y el viento al final), y si «Por horas» va antes o después del
+resumen del día en la ficha. Es una pantalla de ajustes nueva: se propone el diseño y los textos
+antes de escribir nada.

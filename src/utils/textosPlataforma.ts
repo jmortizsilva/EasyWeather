@@ -26,6 +26,12 @@ export interface TextosPlataforma {
    */
   pistaDia: string;
   /**
+   * Cómo nombra TalkBack el rol de las filas de los días. Solo en Android: un elemento tiene un solo
+   * rol, y como deslizable («deslizable») no se sabía que el doble toque abre el día. Con este texto
+   * sigue funcionando como deslizable. En iOS no hace falta: VoiceOver dice ajustable y botón.
+   */
+  rolDia?: string;
+  /**
    * Pista del control que pasa de un lugar a otro en Hoy. Solo en iOS: en Android se leía antes que
    * el lugar, por lo mismo que la de los días, y TalkBack ya anuncia el control como deslizante.
    */
@@ -76,6 +82,7 @@ const ANDROID: TextosPlataforma = {
   avisoSinPermisoFondo:
     'Sin permiso de ubicación todo el tiempo, los avisos usarán tu última ubicación conocida.',
   pistaDia: 'abrir la ficha completa del día',
+  rolDia: 'botón ajustable',
   explicacionFondo: {
     titulo: 'Ubicación en segundo plano',
     texto:

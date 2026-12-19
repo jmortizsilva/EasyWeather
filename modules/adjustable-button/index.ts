@@ -14,6 +14,8 @@ export interface AdjustableButtonProps extends ViewProps {
   valueOnIncrement?: string;
   valueOnDecrement?: string;
   hint?: string;
+  /** Solo Android: cómo nombra TalkBack el rol, en lugar de «deslizable». iOS lo ignora. */
+  rol?: string;
   /**
    * Si además de ajustable debe anunciarse como botón. Por defecto sí (las filas de día se abren).
    * El control de páginas lo pone a false: no hay nada que activar y anunciarlo confunde.

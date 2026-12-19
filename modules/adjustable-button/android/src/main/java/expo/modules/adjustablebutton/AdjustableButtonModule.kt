@@ -38,6 +38,8 @@ class AdjustableButtonModule : Module() {
       }
 
       Prop("hint") { view: AdjustableButtonView, hint: String -> view.pista = hint }
+
+      Prop("rol") { view: AdjustableButtonView, rol: String? -> view.rol = rol ?: "" }
     }
   }
 }

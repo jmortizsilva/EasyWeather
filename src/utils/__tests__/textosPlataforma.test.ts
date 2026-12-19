@@ -46,6 +46,12 @@ describe('los textos de cada sistema', () => {
     expect(pistaDia).not.toMatch(/toca/i);
   });
 
+  // Solo con «deslizable» no se sabía que el doble toque abre el día (probadores, 2026-12-19).
+  it('en Android las filas de los días se anuncian como botón ajustable; en iOS no se toca', () => {
+    expect(textosDePlataforma('android').rolDia).toBe('botón ajustable');
+    expect(textosDePlataforma('ios').rolDia).toBeUndefined();
+  });
+
   // Como pista se leía antes que el lugar, y TalkBack ya anuncia el control como deslizante.
   it('en Android el control de lugares no lleva pista', () => {
     expect(textosDePlataforma('android').pistaControlLugares).toBeUndefined();

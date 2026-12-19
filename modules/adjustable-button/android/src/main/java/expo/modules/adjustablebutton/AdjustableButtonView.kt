@@ -62,6 +62,13 @@ class AdjustableButtonView(context: Context, appContext: AppContext) :
    */
   var pista: String = ""
 
+  /**
+   * Cómo nombra TalkBack el rol («botón ajustable»). Sin esto decía «deslizable» y no se sabía que
+   * la fila se abre (probadores, 2026-12-19). Un nodo tiene un solo rol: este texto solo cambia lo
+   * que se dice, y el nodo sigue siendo un SeekBar para que TalkBack ajuste al deslizar.
+   */
+  var rol: String = ""
+
   /** Las filas de los días se abren; el control de lugares no tiene nada que activar. */
   var esBoton: Boolean = true
 
@@ -77,6 +84,7 @@ class AdjustableButtonView(context: Context, appContext: AppContext) :
         ) {
           super.onInitializeAccessibilityNodeInfo(host, info)
           info.className = "android.widget.SeekBar"
+          if (rol.isNotEmpty()) info.roleDescription = rol
           info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
           info.addAction(AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
           if (esBoton) {

@@ -26,6 +26,7 @@ export default function DayRow({ day, isLast, onOpen }: DayRowProps) {
       valueOnIncrement={valueOnIncrement}
       valueOnDecrement={valueOnDecrement}
       hint={textosDePlataforma(Platform.OS).pistaDia}
+      rol={textosDePlataforma(Platform.OS).rolDia}
       onAccessibilityActivate={onOpen}
       onAccessibilityDecrement={next}
       onAccessibilityIncrement={previous}>

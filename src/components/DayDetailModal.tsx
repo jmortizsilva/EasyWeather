@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -63,11 +64,25 @@ export default function DayDetailModal({
   const details = day ? buildDayDetails(day) : [];
 
   // Con la letra grande la cabecera va DENTRO del desplazamiento, y «Cerrar» debajo del título: fija,
-  // se comía media hoja («Domin / go, 11 / de / octubr / e», revisión del 2026-10-10). «Cerrar» no
-  // se queda fijo arriba aparte porque VoiceOver lo encontraría antes que el título, y el orden de
-  // siempre es título, cielo, Cerrar. Para cerrar sin subir está el gesto de escape.
+  // se comía media hoja («Domin / go, 11 / de / octubr / e», revisión del 2026-10-10). Para cerrar
+  // sin subir está el gesto de escape.
+  //
+  // «Cerrar» va donde lo pone cada sistema (Jose, 2026-12-19): en iOS detrás del título, como en las
+  // hojas de Apple; en Android delante, arriba a la izquierda, donde está «Atrás». Ahí parecía una
+  // ventana flotante y no una pantalla.
+  const cerrarDelante = Platform.OS === 'android';
+  const botonCerrar = (
+    <Pressable
+      style={styles.closeButton}
+      onPress={onClose}
+      accessibilityRole="button"
+      accessibilityLabel="Cerrar detalle del día">
+      <Text style={styles.closeText}>Cerrar</Text>
+    </Pressable>
+  );
   const cabecera = (
     <View style={[styles.headerRow, letraGrande && styles.headerRowApilada]}>
+      {cerrarDelante && botonCerrar}
       <View style={[styles.headerText, letraGrande && styles.headerTextApilado]}>
         <Text style={styles.title} accessibilityRole="header">
           {day ? formatFullDate(day.date) : 'Detalle del día'}
@@ -76,13 +91,7 @@ export default function DayDetailModal({
           {skyInfo.emoji} {skyInfo.label}
         </Text>
       </View>
-      <Pressable
-        style={styles.closeButton}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Cerrar detalle del día">
-        <Text style={styles.closeText}>Cerrar</Text>
-      </Pressable>
+      {!cerrarDelante && botonCerrar}
     </View>
   );
 
