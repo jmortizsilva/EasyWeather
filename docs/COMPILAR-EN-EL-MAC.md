@@ -106,7 +106,7 @@ de este mismo Mac, que explica además de dónde salió cada uno y cómo se impo
 de Apple (sin él, `find-identity` dice «0 valid identities found»):
 
 ```
-~/Desarrollo/Guardar Enlaces/app-ios-nativa/docs/FIRMA-SIN-PANTALLA.md
+~/Desarrollo/guardar-enlaces/app-ios-nativa/docs/FIRMA-SIN-PANTALLA.md
 ```
 
 Ese documento es lo mejor que hay en este Mac sobre el tema y **se recorrió entero antes de
