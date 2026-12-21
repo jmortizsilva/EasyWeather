@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Tabs, TabSelectedEvent } from 'react-native-screens';
+import { SafeAreaView as ZonaSeguraPestanas } from 'react-native-screens/experimental';
 import AvisosIndexScreen from './src/screens/avisos/AvisosIndexScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import PlacesScreen from './src/screens/PlacesScreen';
@@ -102,7 +103,17 @@ function Navegacion() {
                   ? { icon: { type: 'imageSource', imageSource: iconosAndroid[pestana.clave]! } }
                   : undefined
               }>
-              <Pantalla />
+              {/* En Android el contenido de cada pestaña ocupa la pantalla entera, también por
+                  detrás de la barra, y lo último quedaba tapado: el enlace de AEMET al final de
+                  Hoy (un probador, 2026-12-21). Esto lo deja por encima. En iOS no: la barra de
+                  cristal deja ver lo de detrás, y UIScrollView ya ajusta su margen solo. */}
+              {Platform.OS === 'android' ? (
+                <ZonaSeguraPestanas edges={{ bottom: true }}>
+                  <Pantalla />
+                </ZonaSeguraPestanas>
+              ) : (
+                <Pantalla />
+              )}
             </Tabs.Screen>
           );
         })}
