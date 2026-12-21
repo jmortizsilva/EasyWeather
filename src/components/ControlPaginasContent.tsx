@@ -36,13 +36,13 @@ const crearEstilos = (c: Paleta) =>
       width: 8,
       height: 8,
       borderRadius: 4,
-      // El punto inactivo va del color tenue del texto, no de un gris fijo: en la paleta clara un
-      // gris claro sobre fondo casi blanco no se veria.
+      // Del color tenue del texto y sin transparencia: con la opacidad de 0,4 que llevaba no
+      // llegaba a 3:1 con el fondo. El activo se distingue por la forma, más ancho, y no solo por
+      // el color, que en la paleta clara se parece al del inactivo.
       backgroundColor: c.textoTenue,
-      opacity: 0.4,
     },
     puntoActivo: {
+      width: 20,
       backgroundColor: c.acento,
-      opacity: 1,
     },
   });

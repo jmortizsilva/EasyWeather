@@ -15,6 +15,12 @@ export interface Paleta {
   borde: string;
   /** Borde de los contenedores de navegacion (barra de pestanas). */
   bordeNavegacion: string;
+  /**
+   * Borde de lo que se escribe o se toca y no tiene otra forma de verse: campos de texto y
+   * bloques pulsables. `borde` es para separadores y se queda suave a propósito; este tiene que
+   * dar 3:1 con lo que lo rodea (WCAG 1.4.11), y una prueba lo fija.
+   */
+  bordeControl: string;
 
   /** Texto principal: titulos de pantalla y valores destacados. */
   texto: string;
@@ -76,14 +82,16 @@ export interface ColoresAviso {
   texto: string;
 }
 
-// Paleta oscura: la que la app ha tenido siempre, conservada tal cual para no cambiar de aspecto
-// a quien ya la usa asi.
+// Paleta oscura: la que la app ha tenido siempre, para no cambiar de aspecto a quien ya la usa así.
+// El 2026-12-21 se aclararon el botón principal, el de quitar y el agarre de las hojas: no
+// llegaban a 3:1 con el fondo. Las pruebas de theme/__tests__/contraste.test.ts lo fijan.
 export const OSCURO: Paleta = {
   fondo: '#0d1a2b',
   tarjeta: '#132740',
   tarjetaSeleccionada: '#1a3a5f',
   borde: '#2a4367',
   bordeNavegacion: '#244061',
+  bordeControl: '#7690b5',
 
   texto: '#f4f8ff',
   textoFuerte: '#ffffff',
@@ -96,15 +104,15 @@ export const OSCURO: Paleta = {
   acentoSuave: '#9ed3ff',
   tabInactivo: '#a9bcd6',
 
-  primario: '#1b5ea9',
+  primario: '#3474c4',
   textoPrimario: '#ffffff',
 
   campo: '#0e2238',
   textoCampo: '#dbe8ff',
-  agarre: '#3a5578',
+  agarre: '#6d88ae',
 
-  peligro: '#7a2a38',
-  textoPeligro: '#ffe8ed',
+  peligro: '#c44651',
+  textoPeligro: '#ffffff',
 
   exitoFondo: '#1c4a2e',
   exitoBorde: '#5fd08a',
@@ -128,6 +136,7 @@ export const CLARO: Paleta = {
   tarjetaSeleccionada: '#dbe8f8',
   borde: '#d3dce8',
   bordeNavegacion: '#c9d4e2',
+  bordeControl: '#76859a',
 
   texto: '#0f1c2e',
   textoFuerte: '#06101d',
@@ -145,7 +154,7 @@ export const CLARO: Paleta = {
 
   campo: '#ffffff',
   textoCampo: '#0f1c2e',
-  agarre: '#b9c5d6',
+  agarre: '#7a889c',
 
   peligro: '#a4232b',
   textoPeligro: '#ffffff',

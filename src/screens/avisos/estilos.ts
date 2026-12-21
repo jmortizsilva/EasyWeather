@@ -72,7 +72,7 @@ export const crearEstilos = (c: Paleta) =>
       paddingHorizontal: 12,
       backgroundColor: c.campo,
       borderWidth: 1,
-      borderColor: c.borde,
+      borderColor: c.bordeControl,
       color: c.textoCampo,
       fontSize: 17,
       textAlign: 'right',

@@ -38,6 +38,12 @@ export default function SwitchRow({
         onValueChange={onValueChange}
         style={styles.switchControl}
         importantForAccessibility="no-hide-descendants"
+        // Colores propios en vez de los del sistema: los de Android en modo oscuro daban 1,3:1 entre
+        // el círculo y la pista, y el verde de iOS no llega a 3:1 sobre blanco (revisión de
+        // contraste del 2026-12-21). Círculo blanco sobre el botón principal o el borde de control.
+        trackColor={{ false: colores.bordeControl, true: colores.primario }}
+        thumbColor={colores.textoPrimario}
+        ios_backgroundColor={colores.bordeControl}
       />
     </Pressable>
   );

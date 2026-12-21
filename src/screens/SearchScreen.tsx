@@ -349,7 +349,7 @@ const crearEstilos = (c: Paleta) =>
       // En la paleta clara el campo es blanco sobre fondo casi blanco: sin borde no se ve donde
       // empieza. En la oscura el borde queda discreto y no molesta.
       borderWidth: 1,
-      borderColor: c.borde,
+      borderColor: c.bordeControl,
     },
     cancelButton: {
       minHeight: 44,
