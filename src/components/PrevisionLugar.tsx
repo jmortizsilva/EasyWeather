@@ -166,7 +166,10 @@ export function PaginaLugar({
       ref={refDesplazable}
       style={styles.pagina}
       contentContainerStyle={styles.content}
-      accessibilityLabel={`Previsión de ${place.name}`}>
+      // Solo en iOS. En Android, con etiqueta, TalkBack la trata como un elemento y, al explorar
+      // tocando, se queda con ella en vez de con el dato que hay bajo el dedo (un probador,
+      // 2026-12-21; reproducido en el emulador con TalkBack).
+      accessibilityLabel={Platform.OS === 'ios' ? `Previsión de ${place.name}` : undefined}>
       {/* Los avisos oficiales van ARRIBA DEL TODO, antes que la temperatura. Un aviso rojo por
           lluvias no puede quedar por debajo del número grande ni a tres deslizamientos de
           VoiceOver. Si no hay ninguno, esto no pinta nada y la pantalla queda como estaba. */}
