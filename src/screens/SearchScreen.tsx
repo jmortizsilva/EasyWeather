@@ -16,7 +16,7 @@ import { Paleta } from '../theme/colores';
 import { useColores } from '../theme/ThemeContext';
 import { Place } from '../types';
 import { vibrarConfirmacion } from '../utils/haptica';
-import { mezclarMunicipios } from '../utils/municipios';
+import { esNombreExacto, mezclarMunicipios } from '../utils/municipios';
 import { ordenarPorCercania } from '../utils/ordenarResultados';
 import { describirResultados } from '../utils/resultadosBusqueda';
 import { useDesplazableDePuente } from '../desarrollo/desplazables';
@@ -77,8 +77,11 @@ export default function SearchScreen({ onClose, onVerPrevision }: Props) {
   // equivocado: "Mérida" desde España devolvía antes la de México y la de Venezuela que la de
   // Extremadura. Se reordena aquí y no en el servicio para que la capa de red siga siendo tonta.
   const resultadosOrdenados = useMemo(
-    () => ordenarPorCercania(searchResults, currentLocationPlace),
-    [searchResults, currentLocationPlace],
+    () =>
+      ordenarPorCercania(searchResults, currentLocationPlace, (place) =>
+        esNombreExacto(citySearch, place),
+      ),
+    [searchResults, currentLocationPlace, citySearch],
   );
 
   // Consultar un lugar buscado NO lo convierte en el lugar de "Hoy": se abre una vista propia con

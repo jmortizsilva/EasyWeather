@@ -201,6 +201,21 @@ export function buscarMunicipios(consulta: string, tope = TOPE): Municipio[] {
     .map((e) => e.municipio);
 }
 
+/**
+ * Si el lugar se llama justo como lo escrito, con o sin tildes y artículo, y en cualquiera de las
+ * dos lenguas de los nombres dobles («Alacant/Alicante»). Para ordenar: ver `ordenarPorCercania`.
+ */
+export function esNombreExacto(consulta: string, place: Place): boolean {
+  const limpia = normalizar(consulta);
+  if (!limpia) {
+    return false;
+  }
+  return [place.name, ...place.name.split('/')]
+    .map(normalizar)
+    .flatMap(conYSinArticulo)
+    .includes(limpia);
+}
+
 /** La ficha que ve el resto de la app, con la misma forma que la de Open-Meteo. */
 export function aPlace(municipio: Municipio): Place {
   const [provincia, comunidad] = PROVINCIAS[municipio.ine.slice(0, 2)] ?? [];

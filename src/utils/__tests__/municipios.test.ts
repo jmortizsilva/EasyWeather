@@ -2,11 +2,13 @@ import { Place } from '../../types';
 import {
   aPlace,
   buscarMunicipios,
+  esNombreExacto,
   mezclarMunicipios,
   Municipio,
   normalizar,
   todosLosMunicipios,
 } from '../municipios';
+import { ordenarPorCercania } from '../ordenarResultados';
 
 // Los municipios de España que la app lleva dentro. Se prueban contra el fichero de datos de verdad,
 // no contra un doble: la mitad de lo que puede salir mal esta en los datos (nombres del INE al
@@ -248,5 +250,27 @@ describe('mezclarMunicipios', () => {
       country: 'Reino Unido',
     });
     expect(mezclarMunicipios('london', [londres])).toEqual([londres]);
+  });
+});
+
+// El caso que se vio en el emulador el 2026-12-18: desde Madrid, Valencia de Alcántara está unos
+// 15 km más cerca que València, y como luego se ordenaba solo por distancia, salía primero.
+describe('buscar «Valencia» desde Madrid', () => {
+  const MADRID = { lat: 40.4168, lon: -3.7038, countryCode: 'ES' };
+
+  it('sale primero València, la que se llama justo así', () => {
+    const lista = ordenarPorCercania(mezclarMunicipios('Valencia', []), MADRID, (place) =>
+      esNombreExacto('Valencia', place),
+    );
+    expect(lista[0].name).toBe('València');
+    expect(lista.map((x) => x.name)).toContain('Valencia de Alcántara');
+  });
+
+  it('el nombre exacto vale sin tildes, sin artículo y en las dos lenguas de los nombres dobles', () => {
+    const lugar = (name: string) => ({ name }) as Place;
+    expect(esNombreExacto('valencia', lugar('València'))).toBe(true);
+    expect(esNombreExacto('Alicante', lugar('Alacant/Alicante'))).toBe(true);
+    expect(esNombreExacto('coruña', lugar('A Coruña'))).toBe(true);
+    expect(esNombreExacto('Valencia', lugar('Valencia de Alcántara'))).toBe(false);
   });
 });

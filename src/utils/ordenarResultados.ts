@@ -52,8 +52,8 @@ function mismoPais(place: Place, desde: Referencia): boolean {
 }
 
 /**
- * Primero los del pais donde estas, del mas cercano al mas lejano; despues el resto, en el orden
- * que trae Open-Meteo.
+ * Primero los del pais donde estas, del mas cercano al mas lejano (los que se llaman justo como lo
+ * escrito, delante); despues el resto, en el orden que trae Open-Meteo.
  *
  * Se agrupa por pais en vez de ordenar todo por distancia porque la distancia a secas deja que una
  * aldea de al lado adelante a una ciudad conocida del extranjero. Dentro del pais propio ese riesgo
@@ -63,7 +63,16 @@ function mismoPais(place: Place, desde: Referencia): boolean {
  * Sin ubicacion (permiso denegado, GPS aun sin resolver) se devuelve el orden original: es mejor
  * eso que inventarse una referencia.
  */
-export function ordenarPorCercania(resultados: Place[], desde: Referencia | undefined): Place[] {
+export function ordenarPorCercania(
+  resultados: Place[],
+  desde: Referencia | undefined,
+  /**
+   * Si el nombre del lugar es justo lo que se ha escrito. Esos van delante dentro del país propio:
+   * buscando «Valencia» desde Madrid salía primero Valencia de Alcántara, que está unos 15 km más
+   * cerca que València (2026-12-21). La distancia solo decide entre los que encajan igual.
+   */
+  esExacto: (place: Place) => boolean = () => false,
+): Place[] {
   if (!desde) {
     return resultados;
   }
@@ -75,6 +84,9 @@ export function ordenarPorCercania(resultados: Place[], desde: Referencia | unde
   }
 
   // sort ordena en el sitio, y la lista de entrada es de quien la llame: se ordena una copia.
-  const cercaPrimero = [...propios].sort((a, b) => distanciaKm(desde, a) - distanciaKm(desde, b));
+  const cercaPrimero = [...propios].sort(
+    (a, b) =>
+      Number(esExacto(b)) - Number(esExacto(a)) || distanciaKm(desde, a) - distanciaKm(desde, b),
+  );
   return [...cercaPrimero, ...resto];
 }

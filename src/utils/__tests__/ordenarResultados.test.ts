@@ -44,6 +44,12 @@ describe('ordenarPorCercania', () => {
     expect(r.map((x) => x.id)).toEqual(['1', '4']); // Merida (330 km) antes que Barcelona (505 km)
   });
 
+  it('dentro de tu pais, el nombre exacto va antes que la distancia', () => {
+    const merida2 = p('5', 'San Pedro de Merida', 38.95, -6.23, { countryCode: 'ES' });
+    const r = ordenarPorCercania([merida2, meridaBadajoz], MADRID, (x) => x.name === 'Merida');
+    expect(r.map((x) => x.id)).toEqual(['1', '5']);
+  });
+
   it('los de fuera conservan el orden de la API', () => {
     const r = ordenarPorCercania([meridaYucatan, meridaVenezuela], MADRID);
     expect(r.map((x) => x.id)).toEqual(['2', '3']);
