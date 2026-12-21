@@ -50,22 +50,32 @@ export function useDayRow(day: DayForecast) {
 
 export function DayRowContent({ day, emoji }: { day: DayForecast; emoji: string }) {
   const colores = useColores();
+  // El «›» es solo para quien mira: sin él nada decía que la fila se abre (un probador,
+  // 2026-12-21). El lector no lo lee; ya anuncia la fila como botón.
   return (
-    <>
-      <Text style={[dayRowStyles.dayDate, { color: colores.textoFila }]}>
-        {formatFullDate(day.date)}
-      </Text>
-      <View style={dayRowStyles.dayRight}>
-        <Text style={dayRowStyles.daySky}>{emoji}</Text>
-        <Text style={[dayRowStyles.dayTemp, { color: colores.textoFuerte }]}>
-          {day.tMin !== undefined ? numeroEs(day.tMin) : '-'}º /{' '}
-          {day.tMax !== undefined ? numeroEs(day.tMax) : '-'}º
+    <View style={dayRowStyles.dayLinea}>
+      <View style={dayRowStyles.dayTextos}>
+        <Text style={[dayRowStyles.dayDate, { color: colores.textoFila }]}>
+          {formatFullDate(day.date)}
         </Text>
-        <Text style={[dayRowStyles.dayMeta, { color: colores.textoMeta }]}>
-          💧 {day.rainProbability !== undefined ? numeroEs(day.rainProbability) : '-'}%
-        </Text>
+        <View style={dayRowStyles.dayRight}>
+          <Text style={dayRowStyles.daySky}>{emoji}</Text>
+          <Text style={[dayRowStyles.dayTemp, { color: colores.textoFuerte }]}>
+            {day.tMin !== undefined ? numeroEs(day.tMin) : '-'}º /{' '}
+            {day.tMax !== undefined ? numeroEs(day.tMax) : '-'}º
+          </Text>
+          <Text style={[dayRowStyles.dayMeta, { color: colores.textoMeta }]}>
+            💧 {day.rainProbability !== undefined ? numeroEs(day.rainProbability) : '-'}%
+          </Text>
+        </View>
       </View>
-    </>
+      <Text
+        style={[dayRowStyles.flecha, { color: colores.textoMeta }]}
+        importantForAccessibility="no"
+        accessibilityElementsHidden>
+        ›
+      </Text>
+    </View>
   );
 }
 
@@ -82,6 +92,18 @@ export const dayRowStyles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     gap: 4,
+  },
+  dayLinea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  dayTextos: {
+    flex: 1,
+    gap: 4,
+  },
+  flecha: {
+    fontSize: 20,
   },
   dayRowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
