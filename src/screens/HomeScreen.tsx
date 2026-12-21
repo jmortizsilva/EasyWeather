@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -19,7 +20,7 @@ import { useAccionesDeDesarrollo } from '../desarrollo/automatizacion';
 import { useColores } from '../theme/ThemeContext';
 import { TOPE_TITULO } from '../theme/letraGrande';
 import { DayForecast, Place } from '../types';
-import { claveDeLugares, paginaQueTocaMostrar } from '../utils/paginasLugar';
+import { claveDeLugares, paginaAlParar, paginaQueTocaMostrar } from '../utils/paginasLugar';
 
 /*
  * La cabecera es FIJA: no se desliza con las paginas. Sin tope, con los tamanos de accesibilidad
@@ -133,8 +134,7 @@ export default function HomeScreen() {
 
   // Deslizamiento con el dedo: el scroll ya se ha movido, solo hay que igualar el estado. Se marca
   // la página como ya desplazada para que el efecto no vuelva a animarla hasta donde ya está.
-  const alTerminarDeslizamiento = (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const indice = Math.round(evento.nativeEvent.contentOffset.x / anchoPantalla);
+  const igualarPaginaDesplazada = (indice: number) => {
     if (indice === indicePagina || indice < 0 || indice >= seleccionables.length) {
       return;
     }
@@ -144,6 +144,32 @@ export default function HomeScreen() {
     if (destino && destino.id !== activeId) {
       setActiveId(destino.id);
     }
+  };
+  const alTerminarDeslizamiento = (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
+    igualarPaginaDesplazada(Math.round(evento.nativeEvent.contentOffset.x / anchoPantalla));
+  };
+
+  // Solo Android: si el carrusel se para entre dos páginas, se lleva a la más cercana. Pasa con el
+  // arrastre de dos dedos de TalkBack, que a veces termina como cancelado y React Native no encaja
+  // la página (ver paginaAlParar). Se espera a que deje de moverse para no pelear con el encaje
+  // normal, que también emite desplazamientos mientras dura.
+  const temporizadorParada = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(temporizadorParada.current), []);
+  const alDesplazar = (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = evento.nativeEvent.contentOffset.x;
+    clearTimeout(temporizadorParada.current);
+    temporizadorParada.current = setTimeout(() => {
+      const { indice, encajada } = paginaAlParar(
+        x,
+        anchoPantalla,
+        seleccionables.length,
+        paginaDesplazada.current,
+      );
+      if (!encajada) {
+        scrollRef.current?.scrollTo({ x: indice * anchoPantalla, animated: true });
+      }
+      igualarPaginaDesplazada(indice);
+    }, 300);
   };
 
   // Al entrar en la pestaña Hoy se comprueba si el usuario se ha movido de ciudad y se
@@ -233,6 +259,7 @@ export default function HomeScreen() {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={alTerminarDeslizamiento}
+          onScroll={Platform.OS === 'android' ? alDesplazar : undefined}
           // Es un UIScrollView de verdad: de ahí que el gesto de tres dedos de VoiceOver pase de
           // página cuando el foco está dentro de una.
           contentOffset={{ x: indicePagina * anchoPantalla, y: 0 }}>

@@ -1,5 +1,10 @@
 import { Place } from '../../types';
-import { claveDeLugares, paginaQueTocaMostrar, valoresControl } from '../paginasLugar';
+import {
+  claveDeLugares,
+  paginaAlParar,
+  paginaQueTocaMostrar,
+  valoresControl,
+} from '../paginasLugar';
 import { TempGuardada } from '../tempActual';
 
 const lugar = (id: string, name: string): Place => ({ id, name, lat: 0, lon: 0 });
@@ -128,5 +133,30 @@ describe('claveDeLugares', () => {
     expect(claveDeLugares([{ id: 'current' }])).not.toBe(a);
     // Reordenar deja la misma longitud y sin embargo los índices ya no señalan lo mismo.
     expect(claveDeLugares([{ id: 'madrid' }, { id: 'current' }])).not.toBe(a);
+  });
+});
+
+// El carrusel parado a medias con TalkBack (2026-12-21): hay que saber a qué página llevarlo.
+describe('paginaAlParar', () => {
+  it('encajado en una página, se queda', () => {
+    expect(paginaAlParar(1080, 1080, 2, 1)).toEqual({ indice: 1, encajada: true });
+  });
+
+  it('cortado tras un trozo claro, sigue hacia donde iba el dedo aunque no llegue a la mitad', () => {
+    expect(paginaAlParar(300, 1080, 2, 0)).toEqual({ indice: 1, encajada: false });
+    expect(paginaAlParar(780, 1080, 2, 1)).toEqual({ indice: 0, encajada: false });
+  });
+
+  it('un roce de nada vuelve a la página de partida', () => {
+    expect(paginaAlParar(100, 1080, 2, 0)).toEqual({ indice: 0, encajada: false });
+  });
+
+  it('no se sale de la lista', () => {
+    expect(paginaAlParar(1300, 1080, 2, 1).indice).toBe(1);
+    expect(paginaAlParar(-200, 1080, 2, 0).indice).toBe(0);
+  });
+
+  it('sin ancho no hace nada', () => {
+    expect(paginaAlParar(300, 0, 2, 0)).toEqual({ indice: 0, encajada: true });
   });
 });

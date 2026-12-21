@@ -100,3 +100,34 @@ export function paginaQueTocaMostrar(cambio: CambioDePaginas): number | undefine
   }
   return cambio.indiceActivo;
 }
+
+/**
+ * A qué página llevar el carrusel cuando deja de moverse, y si ya está encajado en ella. Existe
+ * porque en Android, con TalkBack, el arrastre de dos dedos a veces termina como cancelado, y React
+ * Native (0.86, `ReactHorizontalScrollView.onTouchEvent`) solo encaja la página al levantar el
+ * dedo: el carrusel se quedaba con media página de cada lugar (un probador, 2026-12-21).
+ *
+ * TalkBack suele cortar el arrastre antes de la mitad, así que no basta con ir a la más cercana:
+ * se volvía a la de partida y el gesto no hacía nada. Si el dedo ya ha recorrido un trozo claro
+ * (`UMBRAL`), se sigue hacia donde iba, que es lo que hace un deslizamiento normal.
+ */
+export function paginaAlParar(
+  desplazamiento: number,
+  anchoPagina: number,
+  total: number,
+  paginaDeSalida: number,
+): { indice: number; encajada: boolean } {
+  if (anchoPagina <= 0 || total <= 0) {
+    return { indice: 0, encajada: true };
+  }
+  const UMBRAL = 0.15;
+  const recorrido = desplazamiento / anchoPagina - paginaDeSalida;
+  const destino =
+    Math.abs(recorrido) < UMBRAL
+      ? paginaDeSalida
+      : Math.abs(recorrido) >= 1
+        ? Math.round(desplazamiento / anchoPagina)
+        : paginaDeSalida + Math.sign(recorrido);
+  const indice = Math.min(Math.max(destino, 0), total - 1);
+  return { indice, encajada: Math.abs(desplazamiento - indice * anchoPagina) < 1 };
+}
