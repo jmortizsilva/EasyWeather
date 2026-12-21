@@ -29,6 +29,41 @@ import { useLetraGrande } from '../theme/letraGrande';
 
 type Estilos = ReturnType<typeof crearEstilos>;
 
+/**
+ * La línea de la estación cuando se puede tocar para cambiarla. Antes se veía igual que el texto de
+ * alrededor y nada decía que era un botón (un probador, 2026-12-21): ahora lleva borde y el «›» de
+ * las filas que se abren, que es como lo marcan Android e iOS. El lector no lee el «›»: el botón ya
+ * tiene su etiqueta y su pista.
+ */
+function BotonEstacion({
+  styles,
+  onPress,
+  label,
+  hint,
+  children,
+}: {
+  styles: Estilos;
+  onPress?: () => void;
+  label: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      style={[styles.medicionBloque, styles.medicionPulsable]}
+      onPress={onPress}
+      android_ripple={styles.onda}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}>
+      <View style={styles.medicionTextos}>{children}</View>
+      <Text style={styles.flecha} importantForAccessibility="no" accessibilityElementsHidden>
+        ›
+      </Text>
+    </Pressable>
+  );
+}
+
 interface PaginaProps {
   place: Place;
   prevision: PrevisionGuardada | undefined;
@@ -167,15 +202,14 @@ export function PaginaLugar({
               volverlo tocable NO añade ninguna parada nueva a VoiceOver. */}
           {medicion &&
             (sePuedeElegirEstacion ? (
-              <Pressable
-                style={styles.medicionBloque}
+              <BotonEstacion
+                styles={styles}
                 onPress={onElegirEstacion}
-                accessibilityRole="button"
-                accessibilityLabel={medicion.spoken}
-                accessibilityHint="Elige otra estación de AEMET para este lugar">
+                label={medicion.spoken}
+                hint="Elige otra estación de AEMET para este lugar">
                 <Text style={styles.medicionPrincipal}>{medicion.principal}</Text>
                 <Text style={styles.medicionEstacion}>{medicion.estacion}</Text>
-              </Pressable>
+              </BotonEstacion>
             ) : (
               <View style={styles.medicionBloque} accessible accessibilityLabel={medicion.spoken}>
                 <Text style={styles.medicionPrincipal}>{medicion.principal}</Text>
@@ -188,27 +222,25 @@ export function PaginaLugar({
               España esto NO se pinta, porque alli no hay red de AEMET y seria una parada de
               VoiceOver que no lleva a ninguna parte (ver utils/estaciones). */}
           {ofrecerEstacion && (
-            <Pressable
-              style={styles.medicionBloque}
+            <BotonEstacion
+              styles={styles}
               onPress={onElegirEstacion}
-              accessibilityRole="button"
-              accessibilityLabel="No hay ninguna estación de AEMET que represente este sitio. Elegir una a mano"
-              accessibilityHint="Abre la lista de estaciones cercanas, incluidas las que la app no usa sola">
+              label="No hay ninguna estación de AEMET que represente este sitio. Elegir una a mano"
+              hint="Abre la lista de estaciones cercanas, incluidas las que la app no usa sola">
               <Text style={styles.medicionEstacion}>Sin medición cerca · elegir estación</Text>
-            </Pressable>
+            </BotonEstacion>
           )}
 
           {/* Y cuando la estacion elegida calla, su sitio lo ocupa el motivo. Sin numero: el de la
               estacion automatica iria debajo del nombre de otra. */}
           {!medicion && avisoEstacion && (
-            <Pressable
-              style={styles.medicionBloque}
+            <BotonEstacion
+              styles={styles}
               onPress={onElegirEstacion}
-              accessibilityRole="button"
-              accessibilityLabel={avisoEstacion.spoken}
-              accessibilityHint="Elige otra estación de AEMET o vuelve a la automática">
+              label={avisoEstacion.spoken}
+              hint="Elige otra estación de AEMET o vuelve a la automática">
               <Text style={styles.medicionEstacion}>{avisoEstacion.visible}</Text>
-            </Pressable>
+            </BotonEstacion>
           )}
 
           {updatedAt && (
@@ -411,6 +443,32 @@ export const crearEstilos = (c: Paleta) =>
       borderTopColor: c.borde,
       paddingTop: 12,
       gap: 2,
+    },
+    // Pulsable: borde de control (3:1 con la tarjeta) y el «›» a la derecha. Sin la raya de arriba
+    // del bloque normal, que con el borde sobraría.
+    medicionPulsable: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      borderTopWidth: 0,
+      borderWidth: 1,
+      borderColor: c.bordeControl,
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      minHeight: 44,
+      overflow: 'hidden',
+    },
+    medicionTextos: {
+      flex: 1,
+      gap: 2,
+    },
+    flecha: {
+      color: c.textoMeta,
+      fontSize: 20,
+    },
+    onda: {
+      color: c.tarjetaSeleccionada,
     },
     medicionPrincipal: {
       color: c.texto,
