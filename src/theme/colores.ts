@@ -51,8 +51,6 @@ export interface Paleta {
   campo: string;
   /** Texto dentro de un campo o pastilla. */
   textoCampo: string;
-  /** Marcador de arrastre del modal. */
-  agarre: string;
 
   /** Accion destructiva (quitar). */
   peligro: string;
@@ -109,7 +107,6 @@ export const OSCURO: Paleta = {
 
   campo: '#0e2238',
   textoCampo: '#dbe8ff',
-  agarre: '#6d88ae',
 
   peligro: '#c44651',
   textoPeligro: '#ffffff',
@@ -154,7 +151,6 @@ export const CLARO: Paleta = {
 
   campo: '#ffffff',
   textoCampo: '#0f1c2e',
-  agarre: '#7a889c',
 
   peligro: '#a4232b',
   textoPeligro: '#ffffff',

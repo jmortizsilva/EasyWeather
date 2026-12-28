@@ -15,6 +15,7 @@ import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
 import { DEFAULT_THRESHOLD } from '../../utils/ajustesAvisos';
 import { FALTA_LUGAR_AVISO, notaTemperatura } from '../../utils/lugarPredeterminado';
+import { hayCambios, textoEstadoTemperatura } from '../../utils/estadoTemperatura';
 import Cabecera from './Cabecera';
 import { crearEstilos } from './estilos';
 import SwitchRow from './SwitchRow';
@@ -55,6 +56,8 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
       minThreshold: Number.isFinite(min) ? min : DEFAULT_THRESHOLD.minThreshold,
     };
   };
+
+  const sinCambios = !hayCambios(settings.threshold, thresholdValues());
 
   // Al apagar el conmutador se guarda de inmediato (da de baja del servidor); al encenderlo solo
   // se muestran los ajustes, que se confirman con el botón Guardar (ahí se pide el permiso).
@@ -126,8 +129,14 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
             </View>
           </View>
 
+          <Text style={styles.note}>
+            {textoEstadoTemperatura(settings.threshold, thresholdValues())}
+          </Text>
+
           <Pressable
-            style={styles.buttonPrimary}
+            style={[styles.buttonPrimary, sinCambios && styles.buttonDesactivado]}
+            disabled={sinCambios}
+            accessibilityState={{ disabled: sinCambios }}
             onPress={() => void saveThreshold({ enabled: thresholdEnabled, ...thresholdValues() })}
             accessibilityRole="button"
             accessibilityLabel="Guardar aviso de temperatura">

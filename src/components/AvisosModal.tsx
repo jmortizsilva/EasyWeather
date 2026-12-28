@@ -28,7 +28,6 @@ export default function AvisosModal({ visible, avisos, lugar, onClose }: Props) 
       {/* Mismo gesto de escape de VoiceOver (dos dedos, la "Z") que la ficha del día. */}
       <View style={styles.backdrop} onAccessibilityEscape={onClose}>
         <View style={styles.sheet} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-          <View style={styles.grabber} importantForAccessibility="no" />
           <View style={styles.headerRow}>
             <View style={styles.headerText}>
               <Text style={styles.title} accessibilityRole="header">
@@ -128,18 +127,10 @@ const crearEstilos = (c: Paleta) =>
       backgroundColor: c.tarjeta,
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      paddingTop: 12,
       paddingHorizontal: 16,
       paddingBottom: 24,
       maxHeight: '85%',
-    },
-    grabber: {
-      alignSelf: 'center',
-      width: 36,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: c.agarre,
-      marginTop: 8,
-      marginBottom: 4,
     },
     headerRow: {
       flexDirection: 'row',

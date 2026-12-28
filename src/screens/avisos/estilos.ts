@@ -94,6 +94,9 @@ export const crearEstilos = (c: Paleta) =>
       paddingHorizontal: 16,
       marginTop: 4,
     },
+    buttonDesactivado: {
+      opacity: 0.45,
+    },
     buttonPrimaryText: {
       color: c.textoPrimario,
       fontSize: 17,

@@ -59,7 +59,6 @@ function pares(p: Paleta): Par[] {
     ['bordeControl sobre campo', p.bordeControl, p.campo, NO_TEXTO],
     ['bordeControl sobre fondo', p.bordeControl, p.fondo, NO_TEXTO],
     ['bordeControl sobre tarjeta', p.bordeControl, p.tarjeta, NO_TEXTO],
-    ['agarre sobre tarjeta', p.agarre, p.tarjeta, NO_TEXTO],
     ['primario sobre fondo', p.primario, p.fondo, NO_TEXTO],
     ['primario sobre tarjeta', p.primario, p.tarjeta, NO_TEXTO],
     ['peligro sobre tarjeta', p.peligro, p.tarjeta, NO_TEXTO],
