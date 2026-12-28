@@ -91,6 +91,9 @@ export function usoDeUbicacion(
 export const TEXTO_SIN_UBICACION =
   'Sin tu ubicación, la app te dará el tiempo y los avisos del lugar que añadas en Mis lugares.';
 
+/** Cómo se llama «Mi ubicación» en las listas cuando no se puede usar. */
+export const UBICACION_SIN_PERMISO = 'Mi ubicación, sin permiso';
+
 export const EXPLICACION_PREDETERMINADO =
   'La app se abre en este lugar, y de él son el aviso de temperatura y los avisos oficiales.';
 

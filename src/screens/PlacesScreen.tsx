@@ -1,22 +1,21 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useAlEntrarEnPestana, usePestanas } from '../navegacion/PestanasContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CURRENT_LOCATION_ID, usePlaces } from '../state/PlacesContext';
 import { Paleta } from '../theme/colores';
 import { useColores } from '../theme/ThemeContext';
+import BusquedaModal, { useBusqueda } from '../components/BusquedaModal';
 import LugarPredeterminadoModal from '../components/LugarPredeterminadoModal';
 import TapaBarraDeEstado from '../components/TapaBarraDeEstado';
-import VistaPreviaLugar from '../components/VistaPreviaLugar';
-import { Place } from '../types';
 import { lugarDesdeUbicacion, yaGuardado } from '../utils/guardarUbicacion';
+import { UBICACION_SIN_PERMISO } from '../utils/lugarPredeterminado';
 import { aPlace, buscarMunicipios } from '../utils/municipios';
 import { vibrarConfirmacion } from '../utils/haptica';
 import { TempGuardada, textoTempActual } from '../utils/tempActual';
 import { MarcaElegida } from '../components/MarcaElegida';
 import { useAccionesDeDesarrollo } from '../desarrollo/automatizacion';
-import SearchScreen from './SearchScreen';
 import { useDesplazableDePuente } from '../desarrollo/desplazables';
 import { TOPE_TITULO } from '../theme/letraGrande';
 
@@ -30,6 +29,7 @@ export default function PlacesScreen() {
     places,
     currentLocationPlace,
     predeterminadoFijo,
+    permisoUbicacion,
     refreshCurrentLocation,
     activeId,
     currentByPlace,
@@ -43,10 +43,8 @@ export default function PlacesScreen() {
   // Momento actual para la antigüedad de las temperaturas. Se fija al recibir el foco (no Date.now
   // en render, que sería impuro); con 0 hasta entonces se tratan como frescas.
   const [ahora, setAhora] = useState(0);
-  const [buscando, setBuscando] = useState(false);
+  const busqueda = useBusqueda();
   const [eligiendoPredeterminado, setEligiendoPredeterminado] = useState(false);
-  // Lugar buscado que se esta consultando sin guardarlo (vista con salida propia).
-  const [previsualizando, setPrevisualizando] = useState<Place | undefined>(undefined);
 
   // Al abrir "Mis lugares" se refresca la temperatura de todos los lugares (una sola llamada).
   useAlEntrarEnPestana(
@@ -66,6 +64,9 @@ export default function PlacesScreen() {
     };
   };
 
+  const ubicacionSinPermiso = permisoUbicacion === false && !currentLocationPlace;
+  // Sin permiso no hay nada que ver ahí, así que tampoco se marca como el lugar elegido.
+  const ubicacionElegida = activeId === CURRENT_LOCATION_ID && !ubicacionSinPermiso;
   const nombrePredeterminado = predeterminadoFijo?.name ?? 'Mi ubicación';
 
   const selectAndGoHome = (id: string) => {
@@ -98,36 +99,20 @@ export default function PlacesScreen() {
     vibrarConfirmacion();
   };
 
-  // Cerrar la hoja se lleva por delante la previsión: si no, al volver a abrir la búsqueda
-  // aparecería encima la del lugar que se consultó la vez anterior.
-  const cerrarBusqueda = () => {
-    setBuscando(false);
-    setPrevisualizando(undefined);
-  };
-
   // Para el puente de desarrollo: la busqueda no es una pestana, asi que solo se llega con esto.
   // Ver docs/pantallas.txt. En una build publicada no registra nada.
   useAccionesDeDesarrollo({
-    abrirBusqueda: () => setBuscando(true),
+    abrirBusqueda: busqueda.abrir,
     abrirPredeterminado: () => setEligiendoPredeterminado(true),
     cerrarPredeterminado: () => setEligiendoPredeterminado(false),
     // La ficha de un lugar sin guardar: el puente no escribe en el buscador, así que se abre
     // directamente con un municipio de la lista del INE.
     abrirPrevision: () => {
-      setBuscando(true);
-      setPrevisualizando(aPlace(buscarMunicipios('Madrid')[0]));
+      busqueda.abrir();
+      busqueda.setPrevisualizando(aPlace(buscarMunicipios('Madrid')[0]));
     },
-    cerrarBusqueda,
+    cerrarBusqueda: busqueda.cerrar,
   });
-
-  // El gesto de escape y el botón Atrás del sistema cierran lo de más arriba, no todo de golpe.
-  const cerrarLoDeArriba = () => {
-    if (previsualizando) {
-      setPrevisualizando(undefined);
-    } else {
-      cerrarBusqueda();
-    }
-  };
 
   return (
     <>
@@ -142,7 +127,9 @@ export default function PlacesScreen() {
 
         <View style={styles.card}>
           {(() => {
-            const nombre = currentLocationPlace?.name ?? 'Mi ubicación';
+            const nombre =
+              currentLocationPlace?.name ??
+              (ubicacionSinPermiso ? UBICACION_SIN_PERMISO : 'Mi ubicación');
             const { hablado, tempVisible } = etiquetaLugar(
               nombre,
               currentByPlace[CURRENT_LOCATION_ID],
@@ -153,14 +140,14 @@ export default function PlacesScreen() {
                 style={[
                   styles.row,
                   sePuedeGuardar && styles.rowDivider,
-                  activeId === CURRENT_LOCATION_ID && styles.rowSelected,
+                  ubicacionElegida && styles.rowSelected,
                 ]}
                 onPress={() => selectAndGoHome(CURRENT_LOCATION_ID)}
                 accessibilityRole="button"
                 accessibilityLabel={hablado}
-                accessibilityState={{ selected: activeId === CURRENT_LOCATION_ID }}>
+                accessibilityState={{ selected: ubicacionElegida }}>
                 <Text style={styles.rowTitle}>
-                  <MarcaElegida elegida={activeId === CURRENT_LOCATION_ID} />
+                  <MarcaElegida elegida={ubicacionElegida} />
                   📍 {nombre}
                 </Text>
                 {meta ? <Text style={styles.rowMeta}>{meta}</Text> : null}
@@ -268,53 +255,14 @@ export default function PlacesScreen() {
 
         <Pressable
           style={styles.buttonPrimary}
-          onPress={() => setBuscando(true)}
+          onPress={busqueda.abrir}
           accessibilityRole="button"
           accessibilityLabel="Añadir lugar"
           accessibilityHint="Abre la búsqueda para encontrar una ciudad o pueblo">
           <Text style={styles.buttonText}>Añadir lugar</Text>
         </Pressable>
 
-        {/* La búsqueda ya no es una pestaña: su contenido es "añadir un lugar", así que vive aquí
-          como hoja. accessibilityViewIsModal deja fuera del recorrido de VoiceOver lo que queda
-          detrás, y onAccessibilityEscape permite cerrarla con el gesto de la Z. */}
-        <Modal
-          visible={buscando}
-          animationType="slide"
-          presentationStyle="pageSheet"
-          onRequestClose={cerrarLoDeArriba}>
-          <View
-            style={styles.hoja}
-            accessibilityViewIsModal
-            onAccessibilityEscape={cerrarLoDeArriba}>
-            {/* Se queda montada debajo de la previsión: así "Atrás" devuelve a la búsqueda con su
-              texto y sus resultados, y se puede mirar un lugar tras otro sin volver a escribir. */}
-            <View
-              style={styles.hoja}
-              accessibilityElementsHidden={previsualizando !== undefined}
-              importantForAccessibility={
-                previsualizando !== undefined ? 'no-hide-descendants' : 'auto'
-              }>
-              <SearchScreen
-                onClose={cerrarBusqueda}
-                onVerPrevision={(lugar) => setPrevisualizando(lugar)}
-              />
-            </View>
-
-            {/* La previsión es una CAPA dentro de esta hoja, no una segunda hoja modal. iOS no
-              presenta dos a la vez desde el mismo sitio: descarta la segunda en silencio pero
-              React Native se queda creyendo que está puesta (RCTModalHostViewComponentView.mm
-              marca _isPresented antes de presentar, sin comprobar nada), y la pantalla se quedaba
-              muerta hasta cerrar la app. */}
-            {previsualizando && (
-              <VistaPreviaLugar
-                place={previsualizando}
-                onCerrar={() => setPrevisualizando(undefined)}
-                onGuardado={cerrarBusqueda}
-              />
-            )}
-          </View>
-        </Modal>
+        <BusquedaModal busqueda={busqueda} />
         <LugarPredeterminadoModal
           visible={eligiendoPredeterminado}
           onCerrar={() => setEligiendoPredeterminado(false)}
@@ -407,10 +355,5 @@ const crearEstilos = (c: Paleta) =>
       color: c.textoPrimario,
       fontSize: 17,
       fontWeight: '600',
-    },
-    // Fondo propio de la hoja de búsqueda: una hoja modal de iOS no hereda el de la pantalla.
-    hoja: {
-      flex: 1,
-      backgroundColor: c.fondo,
     },
   });

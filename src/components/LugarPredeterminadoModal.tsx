@@ -5,9 +5,9 @@ import { useDesplazableDePuente } from '../desarrollo/desplazables';
 import Cabecera from '../screens/avisos/Cabecera';
 import { crearEstilos } from '../screens/avisos/estilos';
 import { usePlaceOptions } from '../screens/avisos/lugares';
-import { usePlaces } from '../state/PlacesContext';
+import { CURRENT_LOCATION_ID, usePlaces } from '../state/PlacesContext';
 import { useColores } from '../theme/ThemeContext';
-import { EXPLICACION_PREDETERMINADO } from '../utils/lugarPredeterminado';
+import { EXPLICACION_PREDETERMINADO, UBICACION_SIN_PERMISO } from '../utils/lugarPredeterminado';
 
 // La lista para elegir el lugar predeterminado. Se guarda al tocar, como los niveles de AEMET, y con
 // el mismo rol de botón y estado `selected` (el porqué, en AvisosOficiales).
@@ -23,7 +23,9 @@ export default function LugarPredeterminadoModal({
   const colores = useColores();
   const styles = useMemo(() => crearEstilos(colores), [colores]);
   const opciones = usePlaceOptions();
-  const { predeterminadoId, elegirPredeterminado } = usePlaces();
+  const { predeterminadoId, elegirPredeterminado, permisoUbicacion, currentLocationPlace } =
+    usePlaces();
+  const sinPermiso = permisoUbicacion === false && !currentLocationPlace;
 
   return (
     <Modal
@@ -42,6 +44,10 @@ export default function LugarPredeterminadoModal({
           <View style={styles.card}>
             {opciones.map((opcion, indice) => {
               const elegido = opcion.id === predeterminadoId;
+              const nombre =
+                sinPermiso && opcion.id === CURRENT_LOCATION_ID
+                  ? UBICACION_SIN_PERMISO
+                  : opcion.name;
               return (
                 <Pressable
                   key={opcion.id}
@@ -49,10 +55,10 @@ export default function LugarPredeterminadoModal({
                   onPress={() => void elegirPredeterminado(opcion.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: elegido }}
-                  accessibilityLabel={opcion.name}>
+                  accessibilityLabel={nombre}>
                   <Text style={styles.rowTitle}>
                     {elegido ? '● ' : '○ '}
-                    {opcion.name}
+                    {nombre}
                   </Text>
                 </Pressable>
               );

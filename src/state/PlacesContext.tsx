@@ -210,6 +210,31 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(STORAGE_PREDETERMINADO, id);
   }, []);
 
+  // Todo lo que se sabe de «Mi ubicación», no solo el sitio: quedaba la temperatura guardada, y Mis
+  // lugares decía «Mi ubicación, 11 grados» a quien acababa de negar el permiso (Pixel, 2026-12-28).
+  const olvidarUbicacion = useCallback(async () => {
+    const sinUbicacion = <T,>(previo: Record<string, T>): Record<string, T> => {
+      const copia = { ...previo };
+      delete copia[CURRENT_LOCATION_ID];
+      return copia;
+    };
+    currentLocationRef.current = undefined;
+    setCurrentLocationPlace(undefined);
+    currentByPlaceRef.current = sinUbicacion(currentByPlaceRef.current);
+    setCurrentByPlace(currentByPlaceRef.current);
+    setForecastByPlace(sinUbicacion);
+    setObservacionByPlace(sinUbicacion);
+    setAvisosByPlace(sinUbicacion);
+    await AsyncStorage.setItem(STORAGE_CURRENT_TEMPS, JSON.stringify(currentByPlaceRef.current));
+    await Promise.all(
+      [
+        STORAGE_CURRENT_LOCATION,
+        `${STORAGE_FORECAST_PREFIX}${CURRENT_LOCATION_ID}`,
+        `${STORAGE_FORECAST_TS_PREFIX}${CURRENT_LOCATION_ID}`,
+      ].map((clave) => AsyncStorage.removeItem(clave)),
+    );
+  }, []);
+
   // Comprueba en segundo plano la ubicación actual: refresca su NOMBRE (barrio incluido) siempre, y
   // recarga la PREVISIÓN solo si te has movido de zona (más de 1,5 km). No pide permiso nunca: si aún
   // no está concedido, no hace nada (para eso está el botón "Actualizar mi ubicación", que sí lo
@@ -326,6 +351,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       const ahora = Date.now();
       const next: Record<string, TempGuardada> = { ...currentByPlaceRef.current };
       for (const p of consulta) {
+        if (p.id === CURRENT_LOCATION_ID && !currentLocationRef.current) {
+          continue; // Se negó el permiso mientras se consultaba: no se vuelve a guardar.
+        }
         const temperature = res[p.id]?.temperature;
         // Si un lugar no devuelve temperatura se conserva la anterior; no se pisa con un hueco.
         if (temperature !== undefined) {
@@ -513,6 +541,10 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         try {
           const parsed = JSON.parse(storedTemps) as Record<string, TempGuardada>;
           if (parsed && typeof parsed === 'object') {
+            if (!currentLocationRef.current) {
+              // Una temperatura de «Mi ubicación» sin saber dónde es sería la de otro sitio.
+              delete parsed[CURRENT_LOCATION_ID];
+            }
             setCurrentByPlace(parsed);
             currentByPlaceRef.current = parsed;
           }
@@ -570,9 +602,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
           if (actual.status !== 'granted' && currentLocationRef.current) {
             // Acaba de decir que no: la ubicación guardada es de antes, y seguir enseñándola sería
             // no hacerle caso.
-            currentLocationRef.current = undefined;
-            setCurrentLocationPlace(undefined);
-            await AsyncStorage.removeItem(STORAGE_CURRENT_LOCATION);
+            await olvidarUbicacion();
           }
         }
         const concedido = actual.status === 'granted';
@@ -600,7 +630,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     void loadStored()
       .then(pedirPermisoLaPrimeraVez)
       .then(() => detectCurrentLocation());
-  }, [detectCurrentLocation, guardarPredeterminado]);
+  }, [detectCurrentLocation, guardarPredeterminado, olvidarUbicacion]);
 
   useEffect(() => {
     if (!message.trim()) {

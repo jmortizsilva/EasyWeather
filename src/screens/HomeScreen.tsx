@@ -3,6 +3,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -11,6 +12,7 @@ import {
 import { useAlEntrarEnPestana } from '../navegacion/PestanasContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ControlPaginas from '../components/ControlPaginas';
+import BusquedaModal, { useBusqueda } from '../components/BusquedaModal';
 import AvisosModal from '../components/AvisosModal';
 import DayDetailModal from '../components/DayDetailModal';
 import EstacionModal from '../components/EstacionModal';
@@ -64,6 +66,7 @@ export default function HomeScreen() {
   // Igual que los avisos: se guarda el lugar, no un booleano, porque el carrusel tiene varias
   // paginas y hay que saber de cual salio el toque.
   const [estacionDe, setEstacionDe] = useState<Place | undefined>(undefined);
+  const busqueda = useBusqueda();
   const scrollRef = useRef<ScrollView>(null);
 
   // Páginas del carrusel: la ubicación actual primero, luego los guardados.
@@ -240,11 +243,23 @@ export default function HomeScreen() {
             {lugarVisible.name}
           </Text>
         ) : (
-          <Text style={styles.note}>
-            {permisoUbicacion === false
-              ? TEXTO_SIN_UBICACION
-              : 'Actualiza tu ubicación o busca un lugar para empezar.'}
-          </Text>
+          <>
+            <Text style={styles.note}>
+              {permisoUbicacion === false
+                ? TEXTO_SIN_UBICACION
+                : 'Actualiza tu ubicación o busca un lugar para empezar.'}
+            </Text>
+            {permisoUbicacion === false && (
+              <Pressable
+                style={styles.buttonPrimary}
+                onPress={busqueda.abrir}
+                accessibilityRole="button"
+                accessibilityLabel="Añadir lugar"
+                accessibilityHint="Abre la búsqueda para encontrar una ciudad o pueblo">
+                <Text style={styles.buttonText}>Añadir lugar</Text>
+              </Pressable>
+            )}
+          </>
         )}
 
         {hayPaginas && (
@@ -319,6 +334,8 @@ export default function HomeScreen() {
           />
         )
       )}
+
+      <BusquedaModal busqueda={busqueda} />
 
       <AvisosModal
         visible={avisosDe !== undefined}
