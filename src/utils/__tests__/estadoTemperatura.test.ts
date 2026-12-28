@@ -1,4 +1,4 @@
-import { hayCambios, textoEstadoTemperatura } from '../estadoTemperatura';
+import { hayCambios, revisarLimites, textoEstadoTemperatura } from '../estadoTemperatura';
 
 const guardado = { enabled: true, maxThreshold: 30, minThreshold: 3 };
 
@@ -23,5 +23,30 @@ describe('estado del aviso de temperatura', () => {
     expect(textoEstadoTemperatura({ ...guardado, enabled: false }, guardado)).toBe(
       'Hay cambios sin guardar',
     );
+  });
+});
+
+describe('límites del aviso de temperatura', () => {
+  it('admite coma, punto y grados bajo cero', () => {
+    expect(revisarLimites('30,5', '-2.5').limites).toEqual({
+      maxThreshold: 30.5,
+      minThreshold: -2.5,
+    });
+    expect(revisarLimites('60', '-50').problema).toBeUndefined();
+  });
+  it('fuera de rango, dice cuál y entre qué valores', () => {
+    expect(revisarLimites('530', '3').problema).toBe(
+      'El máximo tiene que estar entre -50 y 60 grados',
+    );
+    expect(revisarLimites('30', '-51').problema).toBe(
+      'El mínimo tiene que estar entre -50 y 60 grados',
+    );
+  });
+  it('un campo vacío no son cero grados', () => {
+    expect(revisarLimites('', '3').problema).toBe('Escribe los grados del máximo');
+    expect(revisarLimites('30', '-').problema).toBe('Escribe los grados del mínimo');
+  });
+  it('el máximo va por encima del mínimo', () => {
+    expect(revisarLimites('3', '3').problema).toBe('El máximo tiene que ser mayor que el mínimo');
   });
 });

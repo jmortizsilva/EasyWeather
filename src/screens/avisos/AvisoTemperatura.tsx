@@ -13,9 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlaces } from '../../state/PlacesContext';
 import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
-import { DEFAULT_THRESHOLD } from '../../utils/ajustesAvisos';
 import { FALTA_LUGAR_AVISO, notaTemperatura } from '../../utils/lugarPredeterminado';
-import { hayCambios, textoEstadoTemperatura } from '../../utils/estadoTemperatura';
+import { hayCambios, revisarLimites, textoEstadoTemperatura } from '../../utils/estadoTemperatura';
 import Cabecera from './Cabecera';
 import { crearEstilos } from './estilos';
 import SwitchRow from './SwitchRow';
@@ -25,6 +24,10 @@ import { useDesplazableDePuente } from '../../desarrollo/desplazables';
 // tapa el boton "Guardar aviso" y no habia forma clara de cerrarlo. Los teclados numericos no traen
 // tecla de retorno visible, asi que la barra es la unica salida accesible.
 const TECLADO_GRADOS_ID = 'avisoTemperaturaTeclado';
+
+// El de números y signos solo existe en iOS: en Android salía el teclado de letras. Allí «numeric» sí
+// trae el signo menos; en iOS no, y sin él no se pueden poner grados bajo cero.
+const TECLADO_GRADOS = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric';
 
 export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void }) {
   const refDesplazable = useDesplazableDePuente('aviso-temperatura');
@@ -48,23 +51,16 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [settings.threshold]);
 
-  const thresholdValues = () => {
-    const max = Number(maxDraft.replace(',', '.'));
-    const min = Number(minDraft.replace(',', '.'));
-    return {
-      maxThreshold: Number.isFinite(max) ? max : DEFAULT_THRESHOLD.maxThreshold,
-      minThreshold: Number.isFinite(min) ? min : DEFAULT_THRESHOLD.minThreshold,
-    };
-  };
-
-  const sinCambios = !hayCambios(settings.threshold, thresholdValues());
+  const { limites, problema } = revisarLimites(maxDraft, minDraft);
+  const sePuedeGuardar = limites !== undefined && hayCambios(settings.threshold, limites);
 
   // Al apagar el conmutador se guarda de inmediato (da de baja del servidor); al encenderlo solo
   // se muestran los ajustes, que se confirman con el botón Guardar (ahí se pide el permiso).
   const onToggleThreshold = (value: boolean) => {
     setThresholdEnabled(value);
     if (!value) {
-      void saveThreshold({ enabled: false, ...thresholdValues() });
+      // Con algo mal escrito se queda lo que había guardado.
+      void saveThreshold({ ...settings.threshold, ...limites, enabled: false });
     }
   };
 
@@ -102,7 +98,7 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
               <TextInput
                 value={maxDraft}
                 onChangeText={setMaxDraft}
-                keyboardType="numbers-and-punctuation"
+                keyboardType={TECLADO_GRADOS}
                 style={styles.input}
                 inputAccessoryViewID={Platform.OS === 'ios' ? TECLADO_GRADOS_ID : undefined}
                 returnKeyType="done"
@@ -118,7 +114,7 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
               <TextInput
                 value={minDraft}
                 onChangeText={setMinDraft}
-                keyboardType="numbers-and-punctuation"
+                keyboardType={TECLADO_GRADOS}
                 style={styles.input}
                 inputAccessoryViewID={Platform.OS === 'ios' ? TECLADO_GRADOS_ID : undefined}
                 returnKeyType="done"
@@ -130,14 +126,18 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
           </View>
 
           <Text style={styles.note}>
-            {textoEstadoTemperatura(settings.threshold, thresholdValues())}
+            {limites ? textoEstadoTemperatura(settings.threshold, limites) : problema}
           </Text>
 
           <Pressable
-            style={[styles.buttonPrimary, sinCambios && styles.buttonDesactivado]}
-            disabled={sinCambios}
-            accessibilityState={{ disabled: sinCambios }}
-            onPress={() => void saveThreshold({ enabled: thresholdEnabled, ...thresholdValues() })}
+            style={[styles.buttonPrimary, !sePuedeGuardar && styles.buttonDesactivado]}
+            disabled={!sePuedeGuardar}
+            accessibilityState={{ disabled: !sePuedeGuardar }}
+            onPress={() => {
+              if (limites) {
+                void saveThreshold({ enabled: thresholdEnabled, ...limites });
+              }
+            }}
             accessibilityRole="button"
             accessibilityLabel="Guardar aviso de temperatura">
             <Text style={styles.buttonPrimaryText}>Guardar aviso de temperatura</Text>
