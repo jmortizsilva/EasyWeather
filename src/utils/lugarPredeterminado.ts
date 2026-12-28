@@ -21,6 +21,30 @@ export function resolverPredeterminado(
   return hayUbicacion ? CURRENT_LOCATION_ID : (places[0]?.id ?? CURRENT_LOCATION_ID);
 }
 
+export interface SituacionPermiso {
+  concedido: boolean;
+  /** El sistema dice que nunca se ha preguntado. */
+  sinContestar: boolean;
+  /** Si el sistema todavía enseña el diálogo. */
+  sePuedePedir: boolean;
+  /** Cuándo se instaló la app, solo en Android. En iOS `sinContestar` ya es fiable. */
+  instalacion?: string;
+  /** La instalación en que se preguntó por última vez. */
+  preguntadoEn?: string;
+}
+
+/**
+ * Si toca pedir la ubicación al abrir. No basta con lo que dice el sistema: en Android, la copia de
+ * seguridad restaura la nota de «ya preguntado» de Expo al reinstalar o cambiar de móvil. La app no
+ * preguntaba y enseñaba la ubicación de la instalación anterior (visto en el Pixel, 2026-12-28).
+ */
+export function debePedirUbicacion(s: SituacionPermiso): boolean {
+  if (s.concedido || !s.sePuedePedir) {
+    return false;
+  }
+  return s.sinContestar || (s.instalacion !== undefined && s.instalacion !== s.preguntadoEn);
+}
+
 /** El que queda al quitar un lugar: si era el predeterminado, «Mi ubicación» o el siguiente. */
 export function predeterminadoAlQuitar(
   quitado: string,
@@ -84,6 +108,14 @@ export const anuncioPredeterminado = (nombre: string) => `Lugar predeterminado, 
 export const errorSinPermiso = (nombreActual: string) => ({
   titulo: 'Sin permiso de ubicación',
   texto: `El lugar predeterminado sigue siendo ${nombreActual}. Para usar Mi ubicación, permite la ubicación de EasyWeather en los ajustes del teléfono.`,
+});
+
+/** Al pulsar «Actualizar mi ubicación» y decir que no. `ultima` es la que se sigue enseñando. */
+export const errorActualizarSinPermiso = (ultima: string | undefined) => ({
+  titulo: 'Sin permiso de ubicación',
+  texto:
+    (ultima ? `Se sigue mostrando la última ubicación, ${ultima}. ` : '') +
+    'Puedes permitir la ubicación de EasyWeather en los ajustes del teléfono, o añadir un lugar en Mis lugares y usar la app sin ella.',
 });
 
 /** Las notas de Avisos. `nombre` es el del lugar fijo; sin él, el predeterminado es la ubicación. */

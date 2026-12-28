@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Application from 'expo-application';
 import * as Location from 'expo-location';
 import {
   createContext,
@@ -9,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { anunciar } from '../accesibilidad/anuncios';
 import { getAvisos } from '../services/avisos';
 import { getObservacion } from '../services/observacion';
@@ -20,6 +21,8 @@ import { distanciaMetros, MISMO_SITIO_METROS } from '../utils/distancia';
 import { nombreUbicacion } from '../utils/geocode';
 import {
   anuncioPredeterminado,
+  debePedirUbicacion,
+  errorActualizarSinPermiso,
   errorSinPermiso,
   predeterminadoAlQuitar,
   resolverPredeterminado,
@@ -41,6 +44,8 @@ const STORAGE_CURRENT_TEMPS = 'tiempo.currentTemps.v1';
 // ubicacion" no se ofrece, porque una estacion fija deja de tener sentido en cuanto te mueves.
 const STORAGE_ESTACIONES = 'tiempo.estacionPorLugar.v1';
 const STORAGE_PREDETERMINADO = 'tiempo.lugarPredeterminado.v1';
+// En qué instalación se preguntó por la ubicación (solo Android; ver debePedirUbicacion).
+const STORAGE_PERMISO_PREGUNTADO = 'tiempo.permisoUbicacion.instalacion';
 const FORECAST_TTL_MS = 30 * 60 * 1000;
 // No se piden las temperaturas de todos los lugares mas de una vez cada 3 min al cambiar de
 // pestana; es una sola llamada, pero no hace falta repetirla en cada foco.
@@ -538,16 +543,37 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     };
 
     // Permiso de ubicación en la PRIMERA apertura. Solo se pide si el sistema aún no ha preguntado
-    // ('undetermined') y el predeterminado es «Mi ubicación»: con un lugar fijo no hace falta, y en
-    // iOS «Permitir una vez» vuelve a 'undetermined' en cada apertura.
+    // en esta instalación y el predeterminado es «Mi ubicación»: con un lugar fijo no hace falta, y
+    // en iOS «Permitir una vez» vuelve a 'undetermined' en cada apertura.
     const pedirPermisoLaPrimeraVez = async (elegido: string) => {
       if (elegido !== CURRENT_LOCATION_ID) {
         return;
       }
       try {
         let actual = await Location.getForegroundPermissionsAsync();
-        if (actual.status === 'undetermined' && actual.canAskAgain) {
+        const instalacion =
+          Platform.OS === 'android'
+            ? String((await Application.getInstallationTimeAsync()).getTime())
+            : undefined;
+        const preguntar = debePedirUbicacion({
+          concedido: actual.status === 'granted',
+          sinContestar: actual.status === 'undetermined',
+          sePuedePedir: actual.canAskAgain,
+          instalacion,
+          preguntadoEn: (await AsyncStorage.getItem(STORAGE_PERMISO_PREGUNTADO)) ?? undefined,
+        });
+        if (preguntar) {
           actual = await Location.requestForegroundPermissionsAsync();
+          if (instalacion) {
+            await AsyncStorage.setItem(STORAGE_PERMISO_PREGUNTADO, instalacion);
+          }
+          if (actual.status !== 'granted' && currentLocationRef.current) {
+            // Acaba de decir que no: la ubicación guardada es de antes, y seguir enseñándola sería
+            // no hacerle caso.
+            currentLocationRef.current = undefined;
+            setCurrentLocationPlace(undefined);
+            await AsyncStorage.removeItem(STORAGE_CURRENT_LOCATION);
+          }
         }
         const concedido = actual.status === 'granted';
         setPermisoUbicacion(concedido);
@@ -712,10 +738,8 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       const permissions = await Location.requestForegroundPermissionsAsync();
       setPermisoUbicacion(permissions.status === 'granted');
       if (permissions.status !== 'granted') {
-        Alert.alert(
-          'Permiso denegado',
-          'Necesito permiso de ubicación para dar la previsión de tu zona.',
-        );
+        const { titulo, texto } = errorActualizarSinPermiso(currentLocationRef.current?.name);
+        Alert.alert(titulo, texto, [{ text: 'Aceptar' }]);
         return;
       }
 

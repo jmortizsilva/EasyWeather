@@ -1,6 +1,7 @@
 import { CURRENT_LOCATION_ID, NotificationSettings, Place } from '../../types';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../ajustesAvisos';
 import {
+  debePedirUbicacion,
   notaOficiales,
   notaTemperatura,
   predeterminadoAlQuitar,
@@ -34,6 +35,24 @@ describe('resolverPredeterminado', () => {
 
   it('sin ubicación ni lugares queda Mi ubicación', () => {
     expect(resolverPredeterminado(undefined, [], false)).toBe(CURRENT_LOCATION_ID);
+  });
+});
+
+describe('debePedirUbicacion', () => {
+  const base = { concedido: false, sinContestar: false, sePuedePedir: true };
+  it('pregunta si nunca se ha preguntado, y no si ya está concedida', () => {
+    expect(debePedirUbicacion({ ...base, sinContestar: true })).toBe(true);
+    expect(debePedirUbicacion({ ...base, concedido: true, instalacion: '2' })).toBe(false);
+  });
+  // La copia de seguridad de Android trae la nota de «ya preguntado» de otra instalación.
+  it('en Android pregunta una vez por instalación, aunque se haya restaurado una copia', () => {
+    expect(debePedirUbicacion({ ...base, instalacion: '2', preguntadoEn: '1' })).toBe(true);
+    expect(debePedirUbicacion({ ...base, instalacion: '2' })).toBe(true);
+    expect(debePedirUbicacion({ ...base, instalacion: '2', preguntadoEn: '2' })).toBe(false);
+  });
+  it('no insiste si el sistema ya no enseña el diálogo, ni en iOS tras un no', () => {
+    expect(debePedirUbicacion({ ...base, sePuedePedir: false, instalacion: '2' })).toBe(false);
+    expect(debePedirUbicacion(base)).toBe(false);
   });
 });
 
