@@ -3,6 +3,8 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EstadoUbicacion from '../../components/EstadoUbicacion';
 import { useNotifications } from '../../state/NotificationsContext';
+import { usePlaces } from '../../state/PlacesContext';
+import { notaServidor, RESUMEN_SIN_SEGUIR, usoDeUbicacion } from '../../utils/lugarPredeterminado';
 import { useColores } from '../../theme/ThemeContext';
 import { formatTime } from '../../utils/ajustesAvisos';
 import { useAccionesDeDesarrollo } from '../../desarrollo/automatizacion';
@@ -34,6 +36,7 @@ export default function AvisosIndexScreen() {
   const colores = useColores();
   const styles = useMemo(() => crearEstilos(colores), [colores]);
   const { settings, testNotification, notice } = useNotifications();
+  const { predeterminadoId, predeterminadoFijo } = usePlaces();
   const [abierta, setAbierta] = useState<Seccion | undefined>(undefined);
 
   // Banner de confirmacion visible: refleja lo mismo que anuncia VoiceOver (guardado, falta
@@ -76,11 +79,8 @@ export default function AvisosIndexScreen() {
     cerrarSeccion: cerrar,
   });
 
-  // Sin ningun aviso encendido la ubicacion no se usa, y el estado del seguimiento sobra.
-  const algunAvisoActivo =
-    settings.threshold.enabled ||
-    settings.summaries.some((s) => s.enabled) ||
-    settings.avisosOficiales.enabled;
+  // Si ningun aviso habla de donde estas, el estado del seguimiento sobra.
+  const { seguir, resumenSinSeguir } = usoDeUbicacion(settings, predeterminadoId);
 
   return (
     <>
@@ -131,13 +131,10 @@ export default function AvisosIndexScreen() {
 
         {/* Va justo debajo del botón de probar y encima de la explicación: es lo que contesta a
             "¿por qué el aviso habla de la ciudad de ayer?" sin tener que preguntarle a nadie. */}
-        <EstadoUbicacion algunAvisoActivo={algunAvisoActivo} style={styles.note} />
+        <EstadoUbicacion algunAvisoActivo={seguir} style={styles.note} />
+        {resumenSinSeguir && <Text style={styles.note}>{RESUMEN_SIN_SEGUIR}</Text>}
 
-        <Text style={styles.note}>
-          Los avisos los envía un servidor con tu ubicación y tu configuración, para poder avisarte
-          del tiempo del sitio donde estés aunque no abras la app. Puedes ver qué datos guarda en la
-          política de privacidad.
-        </Text>
+        <Text style={styles.note}>{notaServidor(predeterminadoFijo?.name)}</Text>
       </ScrollView>
       <TapaBarraDeEstado />
 

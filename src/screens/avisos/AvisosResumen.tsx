@@ -2,7 +2,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CURRENT_LOCATION_ID } from '../../state/PlacesContext';
+import { usePlaces } from '../../state/PlacesContext';
 import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
 import { SummaryAlert } from '../../types';
@@ -172,6 +172,7 @@ export default function AvisosResumen({ onCerrar }: { onCerrar: () => void }) {
   const styles = useMemo(() => crearEstilos(colores), [colores]);
   const options = usePlaceOptions();
   const { settings, saveSummary, deleteSummary } = useNotifications();
+  const { predeterminadoId } = usePlaces();
   const [editing, setEditing] = useState<{ summary: SummaryAlert; isNew: boolean } | undefined>(
     undefined,
   );
@@ -223,9 +224,7 @@ export default function AvisosResumen({ onCerrar }: { onCerrar: () => void }) {
 
         <Pressable
           style={styles.buttonPrimary}
-          onPress={() =>
-            setEditing({ summary: createSummaryAlert(CURRENT_LOCATION_ID), isNew: true })
-          }
+          onPress={() => setEditing({ summary: createSummaryAlert(predeterminadoId), isNew: true })}
           accessibilityRole="button"
           accessibilityLabel="Añadir aviso de resumen">
           <Text style={styles.buttonPrimaryText}>Añadir aviso de resumen</Text>

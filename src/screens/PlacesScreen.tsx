@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CURRENT_LOCATION_ID, usePlaces } from '../state/PlacesContext';
 import { Paleta } from '../theme/colores';
 import { useColores } from '../theme/ThemeContext';
+import LugarPredeterminadoModal from '../components/LugarPredeterminadoModal';
 import TapaBarraDeEstado from '../components/TapaBarraDeEstado';
 import VistaPreviaLugar from '../components/VistaPreviaLugar';
 import { Place } from '../types';
@@ -28,6 +29,8 @@ export default function PlacesScreen() {
   const {
     places,
     currentLocationPlace,
+    predeterminadoFijo,
+    refreshCurrentLocation,
     activeId,
     currentByPlace,
     setActiveId,
@@ -41,6 +44,7 @@ export default function PlacesScreen() {
   // en render, que sería impuro); con 0 hasta entonces se tratan como frescas.
   const [ahora, setAhora] = useState(0);
   const [buscando, setBuscando] = useState(false);
+  const [eligiendoPredeterminado, setEligiendoPredeterminado] = useState(false);
   // Lugar buscado que se esta consultando sin guardarlo (vista con salida propia).
   const [previsualizando, setPrevisualizando] = useState<Place | undefined>(undefined);
 
@@ -62,8 +66,16 @@ export default function PlacesScreen() {
     };
   };
 
+  const nombrePredeterminado = predeterminadoFijo?.name ?? 'Mi ubicación';
+
   const selectAndGoHome = (id: string) => {
-    setActiveId(id);
+    if (id === CURRENT_LOCATION_ID && !currentLocationPlace) {
+      // Aún no se sabe dónde está, y Hoy saldría vacía: se pide, que es lo que se acaba de tocar.
+      // Si dice que no, Hoy se queda en el lugar que tenía.
+      void refreshCurrentLocation();
+    } else {
+      setActiveId(id);
+    }
     irA('hoy');
   };
 
@@ -97,6 +109,8 @@ export default function PlacesScreen() {
   // Ver docs/pantallas.txt. En una build publicada no registra nada.
   useAccionesDeDesarrollo({
     abrirBusqueda: () => setBuscando(true),
+    abrirPredeterminado: () => setEligiendoPredeterminado(true),
+    cerrarPredeterminado: () => setEligiendoPredeterminado(false),
     // La ficha de un lugar sin guardar: el puente no escribe en el buscador, así que se abre
     // directamente con un municipio de la lista del INE.
     abrirPrevision: () => {
@@ -237,6 +251,21 @@ export default function PlacesScreen() {
           </View>
         )}
 
+        {/* Sin lugares guardados no hay nada que elegir. */}
+        {places.length > 0 && (
+          <View style={styles.card}>
+            <Pressable
+              style={styles.row}
+              onPress={() => setEligiendoPredeterminado(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Lugar predeterminado. ${nombrePredeterminado}`}
+              accessibilityHint="Abre la lista para elegirlo">
+              <Text style={styles.rowTitle}>Lugar predeterminado ›</Text>
+              <Text style={styles.rowMeta}>{nombrePredeterminado}</Text>
+            </Pressable>
+          </View>
+        )}
+
         <Pressable
           style={styles.buttonPrimary}
           onPress={() => setBuscando(true)}
@@ -286,6 +315,10 @@ export default function PlacesScreen() {
             )}
           </View>
         </Modal>
+        <LugarPredeterminadoModal
+          visible={eligiendoPredeterminado}
+          onCerrar={() => setEligiendoPredeterminado(false)}
+        />
       </ScrollView>
       <TapaBarraDeEstado />
     </>

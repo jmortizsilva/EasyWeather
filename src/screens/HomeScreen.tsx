@@ -20,6 +20,7 @@ import { useAccionesDeDesarrollo } from '../desarrollo/automatizacion';
 import { useColores } from '../theme/ThemeContext';
 import { TOPE_TITULO } from '../theme/letraGrande';
 import { DayForecast, Place } from '../types';
+import { TEXTO_SIN_UBICACION } from '../utils/lugarPredeterminado';
 import { claveDeLugares, paginaAlParar, paginaQueTocaMostrar } from '../utils/paginasLugar';
 
 /*
@@ -37,6 +38,7 @@ export default function HomeScreen() {
   const {
     places,
     currentLocationPlace,
+    permisoUbicacion,
     activeId,
     activePlace,
     loadingForecast,
@@ -238,7 +240,11 @@ export default function HomeScreen() {
             {lugarVisible.name}
           </Text>
         ) : (
-          <Text style={styles.note}>Actualiza tu ubicación o busca un lugar para empezar.</Text>
+          <Text style={styles.note}>
+            {permisoUbicacion === false
+              ? TEXTO_SIN_UBICACION
+              : 'Actualiza tu ubicación o busca un lugar para empezar.'}
+          </Text>
         )}
 
         {hayPaginas && (

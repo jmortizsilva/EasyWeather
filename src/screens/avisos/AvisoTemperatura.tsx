@@ -14,6 +14,7 @@ import { usePlaces } from '../../state/PlacesContext';
 import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
 import { DEFAULT_THRESHOLD } from '../../utils/ajustesAvisos';
+import { FALTA_LUGAR_AVISO, notaTemperatura } from '../../utils/lugarPredeterminado';
 import Cabecera from './Cabecera';
 import { crearEstilos } from './estilos';
 import SwitchRow from './SwitchRow';
@@ -29,7 +30,7 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
   const insets = useSafeAreaInsets();
   const colores = useColores();
   const styles = useMemo(() => crearEstilos(colores), [colores]);
-  const { currentLocationPlace } = usePlaces();
+  const { currentLocationPlace, predeterminadoFijo } = usePlaces();
   const { settings, saveThreshold } = useNotifications();
 
   const [thresholdEnabled, setThresholdEnabled] = useState(settings.threshold.enabled);
@@ -72,10 +73,7 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
       accessibilityLabel="Aviso de temperatura">
       <Cabecera titulo="Aviso de temperatura" destino="Avisos" onVolver={onCerrar} />
 
-      <Text style={styles.note}>
-        La app vigila tu ubicación actual y te avisa cuando la temperatura sube de tu máximo o baja
-        de tu mínimo.
-      </Text>
+      <Text style={styles.note}>{notaTemperatura(predeterminadoFijo?.name)}</Text>
 
       <View style={styles.card}>
         <SwitchRow
@@ -87,10 +85,8 @@ export default function AvisoTemperatura({ onCerrar }: { onCerrar: () => void })
 
       {thresholdEnabled && (
         <>
-          {!currentLocationPlace && (
-            <Text style={styles.note}>
-              Para usar este aviso, actualiza antes tu ubicación en la pestaña Hoy.
-            </Text>
+          {!currentLocationPlace && !predeterminadoFijo && (
+            <Text style={styles.note}>{FALTA_LUGAR_AVISO}</Text>
           )}
 
           <View style={styles.card}>

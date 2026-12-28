@@ -3,7 +3,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNotifications } from '../../state/NotificationsContext';
 import { useColores } from '../../theme/ThemeContext';
+import { usePlaces } from '../../state/PlacesContext';
 import { NivelAviso } from '../../types';
+import { FALTA_LUGAR_AVISO, notaOficiales } from '../../utils/lugarPredeterminado';
 import Cabecera from './Cabecera';
 import { crearEstilos } from './estilos';
 import Fenomenos from './Fenomenos';
@@ -29,6 +31,7 @@ export default function AvisosOficiales({ onCerrar }: { onCerrar: () => void }) 
   const colores = useColores();
   const styles = useMemo(() => crearEstilos(colores), [colores]);
   const { settings, saveAvisosOficiales } = useNotifications();
+  const { currentLocationPlace, predeterminadoFijo } = usePlaces();
   const [eligiendoFenomenos, setEligiendoFenomenos] = useState(false);
 
   const oficiales = settings.avisosOficiales;
@@ -55,11 +58,7 @@ export default function AvisosOficiales({ onCerrar }: { onCerrar: () => void }) 
         {/* Lo primero que dice esta nota es lo que NO son. Los tres tipos de aviso de esta pestaña
             llegan por la misma via —una notificacion— y sin decirlo se confundirian: los otros dos
             son reglas que escribes tú; este es informacion oficial de riesgo. */}
-        <Text style={styles.note}>
-          No son reglas tuyas: son los avisos que emite AEMET por lluvias, tormentas, viento, calor,
-          nieve y otros fenómenos. Te llegan si tu ubicación está en la zona avisada. Solo hay
-          avisos en España.
-        </Text>
+        <Text style={styles.note}>{notaOficiales(predeterminadoFijo?.name)}</Text>
 
         <View style={styles.card}>
           <SwitchRow
@@ -71,6 +70,9 @@ export default function AvisosOficiales({ onCerrar }: { onCerrar: () => void }) 
 
         {oficiales.enabled && (
           <>
+            {!currentLocationPlace && !predeterminadoFijo && (
+              <Text style={styles.note}>{FALTA_LUGAR_AVISO}</Text>
+            )}
             <Text style={styles.sectionHeader} accessibilityRole="header">
               A partir de qué nivel
             </Text>

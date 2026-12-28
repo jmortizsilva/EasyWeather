@@ -16,6 +16,8 @@ lugares     lugares
 lugares     lugares-busqueda        abrirBusqueda
 lugares     lugares-previa          abrirPrevision
 lugares     lugares-tras-cerrar     cerrarBusqueda
+lugares     lugares-predeterminado  abrirPredeterminado
+lugares     lugares-sin-hoja        cerrarPredeterminado
 avisos      avisos
 avisos      avisos-temperatura      abrirTemperatura
 avisos      avisos-resumenes        cerrarSeccion abrirResumenes

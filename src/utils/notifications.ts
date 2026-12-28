@@ -53,16 +53,21 @@ export async function canAskForNotificationPermission(): Promise<boolean> {
  * los avisos. Ahora los avisos los envía un servidor usando tu ubicación (también en segundo
  * plano), para que te lleguen del sitio donde estás aunque no abras la app. Devuelve si continúa.
  */
-export function explainNotificationsBeforeAsking(): Promise<boolean> {
+export function explainNotificationsBeforeAsking(conUbicacion: boolean): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(
       'Cómo funcionan los avisos',
-      'Para avisarte del tiempo del sitio donde estás, aunque no tengas la app abierta, ' +
-        'EasyWeather necesita dos permisos: enviarte notificaciones y conocer tu ubicación ' +
-        '(también en segundo plano).\n\n' +
-        'Los avisos los prepara un servidor con tu ubicación y tus preferencias; puedes ver qué ' +
-        'datos guarda en la política de privacidad.\n\n' +
-        textosDePlataforma(Platform.OS).quienPregunta,
+      conUbicacion
+        ? 'Para avisarte del tiempo del sitio donde estás, aunque no tengas la app abierta, ' +
+            'EasyWeather necesita dos permisos: enviarte notificaciones y conocer tu ubicación ' +
+            '(también en segundo plano).\n\n' +
+            'Los avisos los prepara un servidor con tu ubicación y tus preferencias; puedes ver qué ' +
+            'datos guarda en la política de privacidad.\n\n' +
+            textosDePlataforma(Platform.OS).quienPregunta
+        : 'Para avisarte aunque no tengas la app abierta, EasyWeather necesita permiso para ' +
+            'enviarte notificaciones.\n\n' +
+            'Los avisos los prepara un servidor con los lugares que eliges y tus preferencias; ' +
+            'puedes ver qué datos guarda en la política de privacidad.',
       [
         { text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continuar', onPress: () => resolve(true) },

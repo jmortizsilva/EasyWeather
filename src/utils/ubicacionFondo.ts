@@ -101,6 +101,15 @@ async function limpiarGeovallaAntigua(): Promise<void> {
   }
 }
 
+/** Pide la ubicación con la app abierta, si no está ya concedida. */
+export async function pedirPermisoUbicacion(): Promise<boolean> {
+  const enUso = await Location.getForegroundPermissionsAsync();
+  return (
+    enUso.status === 'granted' ||
+    (await Location.requestForegroundPermissionsAsync()).status === 'granted'
+  );
+}
+
 // Pide el permiso de ubicacion "Siempre" (fondo). iOS exige conceder antes "mientras usas la app".
 // Se mantiene aunque ahora mismo no haya seguimiento en segundo plano: es el permiso que necesita
 // el modulo nativo que viene, y pedirlo cuando toca (al activar un aviso) es mejor que pedirlo de
@@ -108,12 +117,8 @@ async function limpiarGeovallaAntigua(): Promise<void> {
 export async function pedirPermisoUbicacionSiempre(
   opciones: { yaExplicado?: boolean } = {},
 ): Promise<boolean> {
-  const enUso = await Location.getForegroundPermissionsAsync();
-  if (enUso.status !== 'granted') {
-    const pedido = await Location.requestForegroundPermissionsAsync();
-    if (pedido.status !== 'granted') {
-      return false;
-    }
+  if (!(await pedirPermisoUbicacion())) {
+    return false;
   }
   const yaConcedido = await Location.getBackgroundPermissionsAsync();
   if (yaConcedido.status === 'granted') {
@@ -182,15 +187,16 @@ export async function iniciarSeguimientoUbicacion(): Promise<void> {
 /**
  * El seguimiento para el widget: encendido si hay permiso «Siempre», aunque no haya avisos (sin
  * ese permiso ni iOS ni Android despiertan a la app al moverte). Se llama al abrir la app y al volver a ella,
- * así que si se quita el permiso, se apaga en la siguiente apertura.
+ * así que si se quita el permiso, se apaga en la siguiente apertura. `haceFalta` es falso con un lugar
+ * predeterminado fijo y sin widget de «Mi ubicación»: ahí nadie usa esa posición.
  */
-export async function sincronizarSeguimientoWidget(): Promise<void> {
+export async function sincronizarSeguimientoWidget(haceFalta: boolean): Promise<void> {
   if (!hayModuloDeUbicacion) {
     return;
   }
   try {
     const fondo = await Location.getBackgroundPermissionsAsync();
-    await seguimientoParaWidget(fondo.status === 'granted');
+    await seguimientoParaWidget(haceFalta && fondo.status === 'granted');
   } catch {
     // Sin esto el widget sigue funcionando, solo que se entera más tarde de que te has movido.
   }

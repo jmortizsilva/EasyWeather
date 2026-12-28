@@ -18,6 +18,13 @@ import { getCurrentByPlaces, getForecast } from '../services/openMeteo';
 import { AvisosLugar, CURRENT_LOCATION_ID, CurrentObservation, Forecast, Place } from '../types';
 import { distanciaMetros, MISMO_SITIO_METROS } from '../utils/distancia';
 import { nombreUbicacion } from '../utils/geocode';
+import {
+  anuncioPredeterminado,
+  errorSinPermiso,
+  predeterminadoAlQuitar,
+  resolverPredeterminado,
+  TEXTO_SIN_UBICACION,
+} from '../utils/lugarPredeterminado';
 import { ConsultaHecha, veredictoRefresco } from '../utils/refrescoPorLugar';
 import { TempGuardada } from '../utils/tempActual';
 
@@ -33,6 +40,7 @@ const STORAGE_CURRENT_TEMPS = 'tiempo.currentTemps.v1';
 // Estacion de AEMET que el usuario ha elegido para cada lugar. Solo lugares FIJOS: para "Mi
 // ubicacion" no se ofrece, porque una estacion fija deja de tener sentido en cuanto te mueves.
 const STORAGE_ESTACIONES = 'tiempo.estacionPorLugar.v1';
+const STORAGE_PREDETERMINADO = 'tiempo.lugarPredeterminado.v1';
 const FORECAST_TTL_MS = 30 * 60 * 1000;
 // No se piden las temperaturas de todos los lugares mas de una vez cada 3 min al cambiar de
 // pestana; es una sola llamada, pero no hace falta repetirla en cada foco.
@@ -69,6 +77,15 @@ export interface AvisoEstacion {
 interface PlacesContextValue {
   places: Place[];
   currentLocationPlace: Place | undefined;
+  /** El lugar en que se abre la app y del que son el aviso de temperatura y los oficiales. */
+  predeterminadoId: string;
+  /** El lugar predeterminado si es uno guardado; `undefined` si es «Mi ubicación». */
+  predeterminadoFijo: Place | undefined;
+  elegirPredeterminado: (id: string) => Promise<void>;
+  /** Si ya se ha leído lo guardado. Antes de eso, `predeterminadoId` todavía no es el bueno. */
+  cargado: boolean;
+  /** Si está concedida la ubicación con la app abierta; `undefined` hasta saberlo. */
+  permisoUbicacion: boolean | undefined;
   activeId: string;
   activePlace: Place | undefined;
   forecast: Forecast | undefined;
@@ -134,12 +151,15 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<Place[]>([]);
   const [currentLocationPlace, setCurrentLocationPlace] = useState<Place | undefined>(undefined);
   const [activeId, setActiveId] = useState<string>(CURRENT_LOCATION_ID);
+  const [predeterminadoId, setPredeterminadoId] = useState<string>(CURRENT_LOCATION_ID);
+  const [cargado, setCargado] = useState(false);
+  const [permisoUbicacion, setPermisoUbicacion] = useState<boolean | undefined>(undefined);
   const [forecast, setForecast] = useState<Forecast | undefined>(undefined);
   const [forecastUpdatedAt, setForecastUpdatedAt] = useState<number | undefined>(undefined);
   const [forecastReloadTick, setForecastReloadTick] = useState(0);
   const [loadingForecast, setLoadingForecast] = useState(false);
   const [loadingLocation, setLoadingLocation] = useState(false);
-  const [message, setMessage] = useState('Actualiza tu ubicación para empezar.');
+  const [message, setMessage] = useState('');
   const [currentByPlace, setCurrentByPlace] = useState<Record<string, TempGuardada>>({});
   const [forecastByPlace, setForecastByPlace] = useState<Record<string, PrevisionGuardada>>({});
   const [observacionByPlace, setObservacionByPlace] = useState<Record<string, CurrentObservation>>(
@@ -180,12 +200,19 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   currentByPlaceRef.current = currentByPlace;
   /* eslint-enable react-hooks/refs */
 
+  const guardarPredeterminado = useCallback(async (id: string) => {
+    setPredeterminadoId(id);
+    await AsyncStorage.setItem(STORAGE_PREDETERMINADO, id);
+  }, []);
+
   // Comprueba en segundo plano la ubicación actual: refresca su NOMBRE (barrio incluido) siempre, y
   // recarga la PREVISIÓN solo si te has movido de zona (más de 1,5 km). No pide permiso nunca: si aún
   // no está concedido, no hace nada (para eso está el botón "Actualizar mi ubicación", que sí lo
-  // solicita). Solo actúa cuando se está viendo "mi ubicación", para no pisar un lugar elegido a mano.
-  const detectCurrentLocation = useCallback(async () => {
-    if (activeIdRef.current !== CURRENT_LOCATION_ID) {
+  // solicita). Solo actúa cuando se está viendo "mi ubicación", para no pisar un lugar elegido a mano;
+  // `aunqueNoSeVea` es para cuando se acaba de elegir como predeterminada desde otro lugar.
+  const detectCurrentLocation = useCallback(async (aunqueNoSeVea = false) => {
+    const seVe = activeIdRef.current === CURRENT_LOCATION_ID;
+    if (!seVe && !aunqueNoSeVea) {
       return;
     }
     if (Date.now() - lastLocationCheckRef.current < LOCATION_RECHECK_MS) {
@@ -240,7 +267,14 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       currentLocationRef.current = place;
       await AsyncStorage.setItem(STORAGE_CURRENT_LOCATION, JSON.stringify(place));
 
-      if (moved) {
+      if (!seVe) {
+        // Lo que está en pantalla es otro lugar: no hay nada que recargar ni que anunciar. La
+        // previsión guardada de «Mi ubicación» sí deja de valer si es de otro sitio.
+        silentReloadRef.current = true;
+        if (moved) {
+          await AsyncStorage.removeItem(`${STORAGE_FORECAST_TS_PREFIX}${CURRENT_LOCATION_ID}`);
+        }
+      } else if (moved) {
         // Obligatorio forzar: la previsión guardada bajo la clave "current" es la de la zona
         // anterior, así que sin esto se mostrarían datos del sitio equivocado.
         forceReloadRef.current = true;
@@ -420,12 +454,16 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const loadStored = async () => {
-      const [storedPlaces, storedLocation, storedTemps, storedEstaciones] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_PLACES),
-        AsyncStorage.getItem(STORAGE_CURRENT_LOCATION),
-        AsyncStorage.getItem(STORAGE_CURRENT_TEMPS),
-        AsyncStorage.getItem(STORAGE_ESTACIONES),
-      ]);
+      const [storedPlaces, storedLocation, storedTemps, storedEstaciones, predeterminado, permiso] =
+        await Promise.all([
+          AsyncStorage.getItem(STORAGE_PLACES),
+          AsyncStorage.getItem(STORAGE_CURRENT_LOCATION),
+          AsyncStorage.getItem(STORAGE_CURRENT_TEMPS),
+          AsyncStorage.getItem(STORAGE_ESTACIONES),
+          AsyncStorage.getItem(STORAGE_PREDETERMINADO),
+          Location.getForegroundPermissionsAsync().catch(() => undefined),
+        ]);
+      let guardados: Place[] = [];
 
       if (storedEstaciones) {
         try {
@@ -443,7 +481,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         try {
           const parsed = JSON.parse(storedPlaces) as Place[];
           if (Array.isArray(parsed)) {
+            guardados = parsed;
             setPlaces(parsed);
+            placesRef.current = parsed;
           }
         } catch {
           // ignora cache corrupta
@@ -475,18 +515,54 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
           // ignora cache corrupta
         }
       }
+
+      // Con el permiso sin contestar aún no se sabe si habrá ubicación: se decide tras preguntar.
+      const concedido = permiso?.status === 'granted';
+      const sinContestar = permiso?.status === 'undetermined';
+      const hayUbicacion =
+        concedido || sinContestar || !permiso || currentLocationRef.current !== undefined;
+      const elegido = resolverPredeterminado(predeterminado ?? undefined, guardados, hayUbicacion);
+      // Todo de una vez y sin esperas en medio: si el lugar activo se pusiera más tarde, pisaría el
+      // que haya abierto un toque en el widget.
+      setPermisoUbicacion(permiso && !sinContestar ? concedido : undefined);
+      setPredeterminadoId(elegido);
+      setActiveId(elegido);
+      activeIdRef.current = elegido;
+      setCargado(true);
+      if (elegido !== CURRENT_LOCATION_ID && elegido !== predeterminado) {
+        // Se guarda porque los lugares nuevos se añaden por delante: sin esto, «el primero de la
+        // lista» sería otro cada vez.
+        await AsyncStorage.setItem(STORAGE_PREDETERMINADO, elegido);
+      }
+      return elegido;
     };
 
-    // Permiso de ubicación en la PRIMERA apertura. Antes no se pedía nunca al arrancar: la app
-    // solo lo solicitaba desde el botón "Actualizar mi ubicación", desde la búsqueda o al montar un
-    // aviso, así que quien entraba a mirar el tiempo se encontraba la pantalla vacía sin saber por
-    // qué. Solo se pide si iOS aún no ha preguntado ('undetermined'); si ya se denegó, insistir no
-    // muestra ningún diálogo y solo estorbaría (para eso está el botón, que lleva a Ajustes).
-    const pedirPermisoLaPrimeraVez = async () => {
+    // Permiso de ubicación en la PRIMERA apertura. Solo se pide si el sistema aún no ha preguntado
+    // ('undetermined') y el predeterminado es «Mi ubicación»: con un lugar fijo no hace falta, y en
+    // iOS «Permitir una vez» vuelve a 'undetermined' en cada apertura.
+    const pedirPermisoLaPrimeraVez = async (elegido: string) => {
+      if (elegido !== CURRENT_LOCATION_ID) {
+        return;
+      }
       try {
-        const actual = await Location.getForegroundPermissionsAsync();
+        let actual = await Location.getForegroundPermissionsAsync();
         if (actual.status === 'undetermined' && actual.canAskAgain) {
-          await Location.requestForegroundPermissionsAsync();
+          actual = await Location.requestForegroundPermissionsAsync();
+        }
+        const concedido = actual.status === 'granted';
+        setPermisoUbicacion(concedido);
+        if (concedido || currentLocationRef.current) {
+          return;
+        }
+        // Ha dicho que no: se pasa a lo que tenga guardado, o se le explica qué va a recibir.
+        const destino = resolverPredeterminado(undefined, placesRef.current, false);
+        if (destino === CURRENT_LOCATION_ID) {
+          setMessage(TEXTO_SIN_UBICACION);
+          return;
+        }
+        await guardarPredeterminado(destino);
+        if (activeIdRef.current === CURRENT_LOCATION_ID) {
+          setActiveId(destino);
         }
       } catch {
         // Si la consulta del permiso falla, se sigue igual: detectCurrentLocation ya no hace nada
@@ -498,7 +574,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     void loadStored()
       .then(pedirPermisoLaPrimeraVez)
       .then(() => detectCurrentLocation());
-  }, [detectCurrentLocation]);
+  }, [detectCurrentLocation, guardarPredeterminado]);
 
   useEffect(() => {
     if (!message.trim()) {
@@ -634,6 +710,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     setLoadingLocation(true);
     try {
       const permissions = await Location.requestForegroundPermissionsAsync();
+      setPermisoUbicacion(permissions.status === 'granted');
       if (permissions.status !== 'granted') {
         Alert.alert(
           'Permiso denegado',
@@ -733,6 +810,15 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
+        // El permiso se cambia fuera de la app, en los ajustes del teléfono.
+        void Location.getForegroundPermissionsAsync()
+          .then((p) => {
+            // Sin contestar no es un no: es el propio diálogo de la primera vez.
+            if (p.status !== 'undetermined') {
+              setPermisoUbicacion(p.status === 'granted');
+            }
+          })
+          .catch(() => undefined);
         void detectCurrentLocation();
         reloadForecast(true);
       }
@@ -819,26 +905,79 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   // desde la búsqueda, lo que quieres es verlo, así que pasa a ser el lugar de "Hoy". Guardando el
   // sitio donde estás, no: lo estás marcando para cuando te vayas, y cambiar el lugar activo te
   // sacaría de "Mi ubicación" sin haberlo pedido, para enseñarte el mismo tiempo del mismo punto.
+  //
+  // Aquí y en `removePlace` se guarda primero y luego se cambia todo de una vez. Con una espera entre
+  // cambiar el lugar activo y el mensaje, «Cargando previsión» pisaba el anuncio de lo que se acababa
+  // de hacer, y no se oía (visto en el simulador el 2026-12-28).
   const addPlace = async (place: Place, { activar = true }: { activar?: boolean } = {}) => {
     const next = [place, ...places.filter((p) => p.id !== place.id)];
+    // El primer lugar de quien no da la ubicación pasa a ser el predeterminado.
+    const nuevo = resolverPredeterminado(
+      predeterminadoId,
+      next,
+      permisoUbicacion !== false || currentLocationPlace !== undefined,
+    );
+    const cambia = nuevo !== predeterminadoId;
+    await guardarLista(next, cambia ? nuevo : undefined);
     setPlaces(next);
-    await AsyncStorage.setItem(STORAGE_PLACES, JSON.stringify(next));
+    setPredeterminadoId(nuevo);
     if (activar) {
       setActiveId(place.id);
     }
-    setMessage(`${place.name} añadido a tus lugares.`);
+    setMessage(
+      `${place.name} añadido a tus lugares.${cambia ? ' Es tu lugar predeterminado.' : ''}`,
+    );
   };
 
   const removePlace = async (id: string) => {
     const removed = places.find((p) => p.id === id);
     const next = places.filter((p) => p.id !== id);
+    const nuevo = predeterminadoAlQuitar(id, predeterminadoId, places, permisoUbicacion === true);
+    const cambia = nuevo !== predeterminadoId;
+    await guardarLista(next, cambia ? nuevo : undefined);
     setPlaces(next);
-    await AsyncStorage.setItem(STORAGE_PLACES, JSON.stringify(next));
+    setPredeterminadoId(nuevo);
     if (activeId === id) {
-      setActiveId(CURRENT_LOCATION_ID);
+      setActiveId(nuevo);
     }
     if (removed) {
-      setMessage(`${removed.name} eliminado de tus lugares.`);
+      // Sin lugares ni ubicación no queda predeterminado que nombrar.
+      const nombrar = cambia && (next.length > 0 || permisoUbicacion === true);
+      setMessage(
+        `${removed.name} eliminado de tus lugares.${nombrar ? ` ${anuncioPredeterminado(nombreDe(nuevo))}.` : ''}`,
+      );
+    }
+  };
+
+  const guardarLista = async (lista: Place[], predeterminado: string | undefined) => {
+    await AsyncStorage.setItem(STORAGE_PLACES, JSON.stringify(lista));
+    if (predeterminado !== undefined) {
+      await AsyncStorage.setItem(STORAGE_PREDETERMINADO, predeterminado);
+    }
+  };
+
+  const nombreDe = (id: string) => places.find((p) => p.id === id)?.name ?? 'Mi ubicación';
+
+  // No cambia lo que se está viendo en Hoy: vale para la próxima vez que se abra la app.
+  const elegirPredeterminado = async (id: string) => {
+    if (id === predeterminadoId) {
+      return;
+    }
+    if (id === CURRENT_LOCATION_ID) {
+      // Elegirla es pedirla, así que aquí sí se pregunta. Sin permiso se queda el que había.
+      const permiso = await Location.requestForegroundPermissionsAsync().catch(() => undefined);
+      const concedido = permiso?.status === 'granted';
+      setPermisoUbicacion(concedido);
+      if (!concedido) {
+        const { titulo, texto } = errorSinPermiso(nombreDe(predeterminadoId));
+        Alert.alert(titulo, texto, [{ text: 'Aceptar' }]);
+        return;
+      }
+    }
+    await guardarPredeterminado(id);
+    setMessage(anuncioPredeterminado(nombreDe(id)));
+    if (id === CURRENT_LOCATION_ID) {
+      void detectCurrentLocation(true);
     }
   };
 
@@ -848,6 +987,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const value: PlacesContextValue = {
     places,
     currentLocationPlace,
+    predeterminadoId,
+    predeterminadoFijo: places.find((p) => p.id === predeterminadoId),
+    elegirPredeterminado,
+    cargado,
+    permisoUbicacion,
     activeId,
     activePlace,
     forecast,

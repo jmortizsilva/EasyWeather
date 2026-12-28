@@ -7,7 +7,7 @@ import * as Application from 'expo-application';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { guardarDatosWidget } from '../../modules/widget-tiempo';
-import { usePlaces } from '../state/PlacesContext';
+import { CURRENT_LOCATION_ID, usePlaces } from '../state/PlacesContext';
 import { eleccionAplicable } from '../utils/estaciones';
 import { destinoDeWidget } from '../utils/servidorPropio';
 import { ofrecerPermisoPorWidget, sincronizarSeguimientoWidget } from '../utils/ubicacionFondo';
@@ -27,23 +27,26 @@ export default function PublicadorWidget() {
     observacionByPlace,
     avisosByPlace,
     estacionPorLugar,
+    predeterminadoId,
+    cargado,
   } = usePlaces();
 
   // El seguimiento que avisa al widget al moverte: al abrir y al volver a la app, por si el
   // permiso de ubicación ha cambiado mientras tanto. Antes, si hay un widget de «Mi ubicación» y
   // falta el permiso, se ofrece (una vez).
   useEffect(() => {
-    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+    if (!cargado || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
     const alAbrir = async () => {
-      await ofrecerPermisoPorWidget(await hayWidgetDeUbicacion());
-      await sincronizarSeguimientoWidget();
+      const hayWidget = await hayWidgetDeUbicacion();
+      await ofrecerPermisoPorWidget(hayWidget);
+      await sincronizarSeguimientoWidget(hayWidget || predeterminadoId === CURRENT_LOCATION_ID);
     };
     void alAbrir();
     const suscripcion = AppState.addEventListener('change', (estado) => {
       if (estado === 'active') void alAbrir();
     });
     return () => suscripcion.remove();
-  }, []);
+  }, [cargado, predeterminadoId]);
 
   useEffect(() => {
     // El grupo sale del identificador REAL de la app, no del de app.json: con Metro, la
