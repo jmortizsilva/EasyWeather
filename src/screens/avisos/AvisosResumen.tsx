@@ -1,6 +1,6 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlaces } from '../../state/PlacesContext';
 import { useNotifications } from '../../state/NotificationsContext';
@@ -44,6 +44,9 @@ function SummaryEditor({
     date.setHours(draft.hour, draft.minute, 0, 0);
     return date;
   }, [draft.hour, draft.minute]);
+
+  const ponerHora = (fecha: Date) =>
+    setDraft((d) => ({ ...d, hour: fecha.getHours(), minute: fecha.getMinutes() }));
 
   const toggleField = (field: string) => {
     setDraft((d) => ({
@@ -94,22 +97,50 @@ function SummaryEditor({
           Hora
         </Text>
         <View style={styles.card}>
-          <Text
-            style={styles.rowTitle}
-            accessibilityLabel={`Hora del aviso: ${formatTime(draft.hour, draft.minute)}`}>
-            Hora del aviso: {formatTime(draft.hour, draft.minute)}
-          </Text>
-          <DateTimePicker
-            value={timeValue}
-            mode="time"
-            is24Hour
-            display="spinner"
-            onChange={(_event, date) => {
-              if (date) {
-                setDraft((d) => ({ ...d, hour: date.getHours(), minute: date.getMinutes() }));
+          {Platform.OS === 'android' ? (
+            // En Android la hora se elige en una ventana del sistema, y <DateTimePicker> la vuelve a
+            // abrir cada vez que se repinta: al entrar, al tocar cualquier dato y al cancelar (dos
+            // probadores, 2026-12-28). Se abre a mano, solo al tocar la fila.
+            <Pressable
+              style={styles.filaNavegacion}
+              onPress={() =>
+                DateTimePickerAndroid.open({
+                  value: timeValue,
+                  mode: 'time',
+                  is24Hour: true,
+                  display: 'spinner',
+                  onValueChange: (_evento, fecha) => ponerHora(fecha),
+                })
               }
-            }}
-          />
+              accessibilityRole="button"
+              accessibilityLabel={`Hora del aviso: ${formatTime(draft.hour, draft.minute)}`}>
+              <Text style={[styles.rowTitle, styles.filaNavegacionTextos]}>
+                Hora del aviso: {formatTime(draft.hour, draft.minute)}
+              </Text>
+              <Text style={styles.chevron} importantForAccessibility="no">
+                ›
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <Text
+                style={styles.rowTitle}
+                accessibilityLabel={`Hora del aviso: ${formatTime(draft.hour, draft.minute)}`}>
+                Hora del aviso: {formatTime(draft.hour, draft.minute)}
+              </Text>
+              <DateTimePicker
+                value={timeValue}
+                mode="time"
+                is24Hour
+                display="spinner"
+                onChange={(_event, date) => {
+                  if (date) {
+                    ponerHora(date);
+                  }
+                }}
+              />
+            </>
+          )}
         </View>
 
         <Text style={styles.sectionHeader} accessibilityRole="header">
