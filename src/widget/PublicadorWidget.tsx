@@ -10,6 +10,7 @@ import { guardarDatosWidget } from '../../modules/widget-tiempo';
 import { CURRENT_LOCATION_ID, usePlaces } from '../state/PlacesContext';
 import { eleccionAplicable } from '../utils/estaciones';
 import { destinoDeWidget } from '../utils/servidorPropio';
+import { haceFaltaSeguirParaWidget } from '../utils/permisoWidget';
 import { ofrecerPermisoPorWidget, sincronizarSeguimientoWidget } from '../utils/ubicacionFondo';
 import { hayWidgetDeUbicacion } from './widgetDeUbicacion';
 import { FuenteLugar, datosWidget } from './datosWidget';
@@ -39,7 +40,13 @@ export default function PublicadorWidget() {
     const alAbrir = async () => {
       const hayWidget = await hayWidgetDeUbicacion();
       await ofrecerPermisoPorWidget(hayWidget);
-      await sincronizarSeguimientoWidget(hayWidget || predeterminadoId === CURRENT_LOCATION_ID);
+      await sincronizarSeguimientoWidget(
+        haceFaltaSeguirParaWidget({
+          plataforma: Platform.OS,
+          hayWidgetDeUbicacion: hayWidget,
+          predeterminadoFijo: predeterminadoId !== CURRENT_LOCATION_ID,
+        }),
+      );
     };
     void alAbrir();
     const suscripcion = AppState.addEventListener('change', (estado) => {

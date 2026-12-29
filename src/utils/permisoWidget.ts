@@ -17,6 +17,20 @@ export interface SituacionPermisoWidget {
   yaOfrecido: boolean;
 }
 
+/**
+ * Si hay que seguir la posición para el widget. Con un lugar predeterminado fijo solo hace falta si
+ * hay un widget de «Mi ubicación», y eso solo se sabe de fijo en Android. En iOS lo apunta el propio
+ * widget, y el de la 1.2.0 y la 1.2.1 todavía no lo hace: que no conste no quiere decir que no esté,
+ * y apagarlo dejaría de mover un widget que sí está puesto.
+ */
+export function haceFaltaSeguirParaWidget(s: {
+  plataforma: string;
+  hayWidgetDeUbicacion: boolean;
+  predeterminadoFijo: boolean;
+}): boolean {
+  return s.plataforma === 'ios' || s.hayWidgetDeUbicacion || !s.predeterminadoFijo;
+}
+
 export function debeOfrecerPermisoPorWidget(s: SituacionPermisoWidget): boolean {
   return s.hayWidgetDeUbicacion && !s.permisoConcedido && s.sePuedePedir && !s.yaOfrecido;
 }

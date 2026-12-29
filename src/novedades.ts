@@ -29,9 +29,11 @@
 // quien no llegase a aplicar aquel update no se enterará de esas seis.
 // Vacía desde el 2026-12-15: las dos entradas que había eran la línea del radar y el aviso de
 // lluvia, que se quitaron ese día. No llegaron nunca a la Store.
-// Las tres de ahora son del update de Android del 2026-12-29, sobre la 1.2.1. A iOS no se publicó.
+// Las de ahora son para iOS (beta, 2026-12-29). A Android se le publicaron ese día otras tres: la
+// primera, la hora del resumen, que es un fallo que en iOS no había, y el aviso de temperatura con el
+// teclado numérico, que en iOS ya tenía.
 export const NOVEDADES: string[] = [
   'Puedes elegir un lugar predeterminado en Mis lugares y usar la app sin dar tu ubicación.',
-  'Al crear un aviso de resumen, la hora solo se abre cuando la tocas.',
-  'El aviso de temperatura te dice si está guardado y tiene teclado numérico.',
+  'El aviso de temperatura te dice si está guardado.',
+  'Al buscar, el lugar que se llama justo como lo que escribes sale primero.',
 ];
