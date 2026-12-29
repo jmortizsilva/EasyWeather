@@ -29,4 +29,9 @@
 // quien no llegase a aplicar aquel update no se enterará de esas seis.
 // Vacía desde el 2026-12-15: las dos entradas que había eran la línea del radar y el aviso de
 // lluvia, que se quitaron ese día. No llegaron nunca a la Store.
-export const NOVEDADES: string[] = [];
+// Las tres de ahora son del update de Android del 2026-12-29, sobre la 1.2.1. A iOS no se publicó.
+export const NOVEDADES: string[] = [
+  'Puedes elegir un lugar predeterminado en Mis lugares y usar la app sin dar tu ubicación.',
+  'Al crear un aviso de resumen, la hora solo se abre cuando la tocas.',
+  'El aviso de temperatura te dice si está guardado y tiene teclado numérico.',
+];
